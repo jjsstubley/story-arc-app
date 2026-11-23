@@ -168,6 +168,8 @@ export const action = route;
 - The layout owns the main panel's height and scrolling (fixed height and `overflowY="auto"` from `md` up, normal
   page scroll on phones). Page components must not set `height="calc(100vh - ...)"` or their own scroll container.
 - Nav sections are defined once in `components/sidepanel/nav-sections.tsx`; add sections there, not in either shell.
+  Each has `content` (the mobile bottom sheet) and `panel` (its always-open card in the desktop side panel; `fill` cards
+  share the spare height and scroll inside).
 - Hide/show shell pieces with responsive `display` (CSS), not `useBreakpointValue`, so server HTML matches the
   phone layout. `useBreakpointValue` is only safe for UI that opens after a click (like the info panel).
 - Check phone layouts at 390px wide; pages must not scroll horizontally.

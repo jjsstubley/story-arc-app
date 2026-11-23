@@ -8,8 +8,8 @@ import { FullProviderInterface } from "~/interfaces/tmdb/provider";
 import { PersonSummaryForInterface } from "~/interfaces/tmdb/people/summary";
 import { WatchlistInterface } from "~/interfaces/watchlist";
 import type { StreamingSettings } from "~/features/streaming";
-import { DiscoverNav, type GenreCard } from "~/features/discover";
-import LibraryNavSection from "./sections/library-nav-section";
+import { DiscoverNav, DiscoverPanel, type GenreCard } from "~/features/discover";
+import LibraryNavSection, { TasteLink } from "./sections/library-nav-section";
 
 interface RequestFilterProps {
   key: string,
@@ -40,8 +40,16 @@ export interface NavSection {
   value: string;
   description: string;
   icon: ReactNode;
-  color: { default: string; hover: string };
+  /** Contents of the mobile bottom sheet */
   content: ReactNode;
+  /** The desktop side panel's card for this section */
+  panel: {
+    content: ReactNode;
+    /** Shown beside the card's heading */
+    action?: ReactNode;
+    /** Take the panel's spare height (the content then scrolls inside) */
+    fill?: boolean;
+  };
 }
 
 /** The app's main navigation, shown as the desktop side panel and the mobile bottom bar */
@@ -52,24 +60,26 @@ export function getNavSections(filters: FilterOptionsProps, session: Session | n
       tabLabel: "Discover",
       value: "discover",
       description: "Explore with filters, AI or by genre",
-      icon: <LiaCompass color="orange" size={20} />, 
-      color: {
-        default: "orange.900/30",
-        hover: "orange.900/80",
+      icon: <LiaCompass color="orange" size={20} />,
+      content: <DiscoverNav genres={filters.genreCards || []} />,
+      // Signed out there's no library below, so genres get the room
+      panel: {
+        content: <DiscoverPanel genres={filters.genreCards || []} layout={session ? "strip" : "grid"} />,
+        fill: !session,
       },
-      content: <DiscoverNav genres={filters.genreCards || []} />
     },
     ...(session ? [{
-      label: "Your Stuff",
+      label: "Your library",
       tabLabel: "Library",
       value: "library",
       description: "Your watchlist, collections, and more",
       icon: <IoLibrary color="orange" size={20} />,
-      color: {
-        default: "blue.900/30",
-        hover: "blue.900/80",
+      content: <LibraryNavSection watchlists={filters.watchlists || []} />,
+      panel: {
+        content: <LibraryNavSection watchlists={filters.watchlists || []} fill showTasteLink={false} />,
+        action: <TasteLink />,
+        fill: true,
       },
-      content: <LibraryNavSection watchlists={filters.watchlists || []} />
     }] : []),
   ];
 }

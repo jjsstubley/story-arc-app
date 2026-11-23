@@ -1,61 +1,41 @@
-import { Accordion, Box, Heading, Stack, Text } from "@chakra-ui/react";
+import { Box, Flex, Text } from "@chakra-ui/react";
 import { Session } from "@supabase/supabase-js";
+import type { ReactNode } from "react";
 import { UserAccountDropdown } from "~/components/ui/user-account-dropdown";
 import SidebarSignupCard from "~/components/auth/sidebar-signup-card";
 import { getNavSections, type FilterOptionsProps } from "./nav-sections";
 
-const ArcSidePanel = ({filters, session} : {filters: FilterOptionsProps, session: Session | null}) => {
+/** Desktop side panel: each nav section as an always-open card, stacked, with the account at the bottom */
+const ArcSidePanel = ({ filters, session }: { filters: FilterOptionsProps; session: Session | null }) => {
   const sections = getNavSections(filters, session);
+
   return (
-    <Box as="nav" w="25%" minWidth="300px" height="calc(100vh - 100px)" overflow="hidden" display={{ base: "none", md: "flex" }} flexDirection="column">
-      <Box flex="1"  overflow="hidden" display="flex" flexDirection="column">
-        <Accordion.Root defaultValue={["discover"]} spaceY={2} height="100%" >
-            {sections.map((section) => (
-                <Accordion.Item key={section.value} value={section.value}  bgColor="bg.muted" rounded="lg"  w="full">
-                    <Accordion.ItemTrigger p={0} >
-                      <Box bg={section.color.default} _hover={{ bg: section.color.hover, cursor: "pointer" }} rounded="lg" w="full" shadow="md">
-                        <Stack gap="1" p={4}>
-                            <Box display="flex" gap={4} alignItems="center">
-                            {section.icon}
-                            <Heading as="h3" color="white" size="lg"> {section.label} </Heading>
-                            </Box>
-                            <Text fontSize="xs" color="fg.muted">{section.description}</Text>
-                        </Stack>
-                      </Box>
-                    </Accordion.ItemTrigger>
-                    <Accordion.ItemContent>
-                        <Accordion.ItemBody>
-                            <Box 
-                              maxHeight="calc(100vh - 471px)" // Account for header and account section
-                              overflowY="auto"
-                              px={4}
-                              // pr={2} // Padding for scrollbar
-                            >
-                              <Box mt={2}>
-                                {section.content}
-                              </Box>
-                            </Box>
-                        </Accordion.ItemBody>
-                    </Accordion.ItemContent>
-                </Accordion.Item>
-            ))}
-        </Accordion.Root>
-      </Box>
-      {/* Account section - fixed at bottom */}
-      {session ? (
-        <Box 
-          flexShrink={0}
-          mt={2}
-          borderColor="gray.200" 
-          _dark={{ borderColor: "gray.700" }}
-          bg="bg.muted"
-          rounded="lg"
+    <Box
+      as="nav"
+      aria-label="Main"
+      w="25%"
+      minWidth="300px"
+      height="calc(100vh - 100px)"
+      overflow="hidden"
+      display={{ base: "none", md: "flex" }}
+      flexDirection="column"
+      gap={2}
+    >
+      {sections.map((section) => (
+        <PanelCard
+          key={section.value}
+          label={section.label}
+          icon={section.icon}
+          action={section.panel.action}
+          fill={section.panel.fill}
         >
-          <UserAccountDropdown 
-            user={session.user} 
-            onSignOut={() => {}} 
-            className="user-account-dropdown" 
-          />
+          {section.panel.content}
+        </PanelCard>
+      ))}
+
+      {session ? (
+        <Box flexShrink={0} bg="bg.muted" rounded="lg">
+          <UserAccountDropdown user={session.user} onSignOut={() => {}} className="user-account-dropdown" />
         </Box>
       ) : (
         <SidebarSignupCard />
@@ -63,5 +43,44 @@ const ArcSidePanel = ({filters, session} : {filters: FilterOptionsProps, session
     </Box>
   );
 };
+
+interface PanelCardProps {
+  label: string;
+  icon: ReactNode;
+  action?: ReactNode;
+  fill?: boolean;
+  children: ReactNode;
+}
+
+function PanelCard({ label, icon, action, fill, children }: PanelCardProps) {
+  return (
+    <Box
+      as="section"
+      aria-label={label}
+      bg="bg.muted"
+      rounded="lg"
+      p={4}
+      display="flex"
+      flexDirection="column"
+      gap={3}
+      flex={fill ? "1" : undefined}
+      flexShrink={fill ? 1 : 0}
+      minH={0}
+    >
+      <Flex align="center" justify="space-between" gap={2} minH="24px" flexShrink={0}>
+        <Flex align="center" gap={2}>
+          {icon}
+          <Text as="h2" fontSize="xs" fontWeight="semibold" textTransform="uppercase" letterSpacing="0.2em" color="fg.muted">
+            {label}
+          </Text>
+        </Flex>
+        {action}
+      </Flex>
+      <Box flex={fill ? "1" : undefined} minH={0}>
+        {children}
+      </Box>
+    </Box>
+  );
+}
 
 export default ArcSidePanel;

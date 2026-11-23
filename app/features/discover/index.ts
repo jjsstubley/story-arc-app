@@ -2,6 +2,7 @@
 export { DiscoverProvider, useDiscover } from "./context";
 export { default as CriteriaBar } from "./components/criteria-bar";
 export { default as DiscoverNav } from "./components/discover-nav";
+export { default as DiscoverPanel } from "./components/discover-panel";
 export { default as DiscoverSheet, SheetBody, SheetFooter } from "./components/discover-sheet";
 export { default as FilterDiscovery } from "./components/filter-discovery";
 export { default as GenreGrid } from "./components/genre-grid";
