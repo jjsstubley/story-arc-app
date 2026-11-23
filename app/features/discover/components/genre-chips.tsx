@@ -1,4 +1,5 @@
-import { Button, Flex, SegmentGroup, Stack, Text, Wrap } from "@chakra-ui/react";
+import { Button, Stack, Wrap } from "@chakra-ui/react";
+import MatchToggle from "./match-toggle";
 import type { DiscoverFilter } from "../types";
 
 interface GenreChipsProps {
@@ -18,7 +19,7 @@ export function genreIds(filter?: DiscoverFilter): number[] {
     .filter((id) => !Number.isNaN(id));
 }
 
-/** Toggleable genre chips. Included genres can match all (",") or any ("|") of the picks. */
+/** Toggleable genre chips. Included genres match all or any of the picks; left-out genres drop films with any of them. */
 export default function GenreChips({ genres, filterKey, filter, onChange, disabledIds = [] }: GenreChipsProps) {
   const selected = genreIds(filter);
   const matchAny = filterKey === "with_genres" && String(filter?.value ?? "").includes("|");
@@ -53,17 +54,7 @@ export default function GenreChips({ genres, filterKey, filter, onChange, disabl
         })}
       </Wrap>
       {filterKey === "with_genres" && selected.length > 1 && (
-        <Flex align="center" gap={3}>
-          <Text fontSize="xs" color="fg.muted">Films matching</Text>
-          <SegmentGroup.Root
-            size="xs"
-            value={matchAny ? "any" : "all"}
-            onValueChange={(e) => update(selected, e.value === "any")}
-          >
-            <SegmentGroup.Indicator />
-            <SegmentGroup.Items items={[{ value: "all", label: "All of these" }, { value: "any", label: "Any of these" }]} />
-          </SegmentGroup.Root>
-        </Flex>
+        <MatchToggle any={matchAny} onChange={(any) => update(selected, any)} />
       )}
     </Stack>
   );

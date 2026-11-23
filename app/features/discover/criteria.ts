@@ -20,6 +20,7 @@ const KINDS: Record<string, string> = {
   with_keywords: "Keyword",
   without_keywords: "Excluded keyword",
   with_cast: "Cast",
+  with_crew: "Crew",
   with_companies: "Studio",
   without_companies: "Excluded studio",
   with_watch_providers: "Streaming on",

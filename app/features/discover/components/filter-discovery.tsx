@@ -1,14 +1,8 @@
-import { Badge, Box, Button, CloseButton, Flex, Heading, Stack, Text, Wrap } from "@chakra-ui/react";
+import { Box, Button, CloseButton, Flex, Heading, SegmentGroup, Stack, Text, Wrap } from "@chakra-ui/react";
 import { useLocation, useNavigate, useSearchParams } from "@remix-run/react";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { LuChevronDown, LuChevronUp, LuPlus } from "react-icons/lu";
 
-import CastCommandEngine from "~/components/search/CommandEngines/cast";
-import CompanyCommandEngine from "~/components/search/CommandEngines/company";
-import CountryCommandEngine from "~/components/search/CommandEngines/country";
-import KeywordCommandEngine from "~/components/search/CommandEngines/keyword";
-import LanguageCommandEngine from "~/components/search/CommandEngines/language";
-import ProviderCommandEngine from "~/components/search/CommandEngines/provider";
 import SortMenu from "~/components/search/filters/sort-menu";
 import RatingAvgSlider from "~/components/search/sliders/rating-avg";
 import RatingCountSlider from "~/components/search/sliders/rating-count";
@@ -25,28 +19,48 @@ import {
 } from "~/features/streaming";
 import { formatReadableNumber } from "~/utils/helpers";
 
-import { currentDecade, rangeFilters, toCriteria, withKeyFilter, withRange, type RangeType } from "../criteria";
+import { currentDecade, rangeFilters, withKeyFilter, withRange, type RangeType } from "../criteria";
 import { DEFAULT_SORT, RESULTS_PATH, encodeFilters, resultsPath } from "../links";
-import { useFilmCount } from "../queries";
-import type { DiscoverFilter, FilterOptions } from "../types";
+import { useFilmCount, useTrendingPicks } from "../queries";
+import { CURATED_KEYWORDS, POPULAR_STUDIOS, TOP_COUNTRY_CODES, TOP_LANGUAGE_CODES, pickInOrder } from "../suggestions";
+import type { DiscoverFilter, FilterOptions, ListItem } from "../types";
 import CriteriaChips from "./criteria-chips";
 import { SheetBody, SheetFooter } from "./discover-sheet";
 import GenreChips, { genreIds } from "./genre-chips";
+import ListPicker from "./list-picker";
 import PresetRange, { type RangePreset } from "./preset-range";
 
-type OptionalSection = "period" | "rating" | "watch";
+type SectionId =
+  | "period" | "rating" | "watch"
+  | "keywords" | "cast" | "crew" | "studios" | "country" | "language" | "runtime" | "votes" | "excludeGenres";
 
-const SECTION_LABELS: Record<OptionalSection, string> = {
-  period: "Release period",
-  rating: "Rating",
-  watch: "Where to watch",
+/** Each section owns some filter keys and/or range types; removing it clears them */
+const SECTIONS: Record<SectionId, { label: string; keys?: string[]; types?: RangeType[] }> = {
+  period: { label: "Release period", types: ["releaseYear"] },
+  rating: { label: "Rating", types: ["ratingAvg"] },
+  watch: { label: "Where to watch", keys: ["with_watch_providers"] },
+  keywords: { label: "Keywords", keys: ["with_keywords", "without_keywords"] },
+  cast: { label: "Cast", keys: ["with_cast"] },
+  crew: { label: "Crew", keys: ["with_crew"] },
+  studios: { label: "Studios", keys: ["with_companies", "without_companies"] },
+  country: { label: "Country", keys: ["with_origin_country"] },
+  language: { label: "Language", keys: ["with_original_language"] },
+  runtime: { label: "Runtime", types: ["runtime"] },
+  votes: { label: "Number of votes", types: ["ratingCount"] },
+  excludeGenres: { label: "Leave out genres", keys: ["without_genres"] },
 };
+const PRIMARY: SectionId[] = ["period", "rating", "watch"];
+const MORE: SectionId[] = ["keywords", "cast", "crew", "studios", "country", "language", "runtime", "votes", "excludeGenres"];
 
-/** Criteria kept under "More filters" (chip ids are `key:name` or the range type) */
-const MORE_KEYS = [
-  "with_keywords", "without_keywords", "with_cast", "with_companies", "without_companies",
-  "with_origin_country", "with_original_language", "without_genres", "runtime", "ratingCount",
-];
+function sectionHasValue(id: SectionId, filters: DiscoverFilter[]): boolean {
+  const { keys = [], types = [] } = SECTIONS[id];
+  return filters.some((filter) => keys.includes(filter.key) || (types as string[]).includes(filter.type));
+}
+
+function withoutSection(id: SectionId, filters: DiscoverFilter[]): DiscoverFilter[] {
+  const { keys = [], types = [] } = SECTIONS[id];
+  return filters.filter((filter) => !keys.includes(filter.key) && !(types as string[]).includes(filter.type));
+}
 
 function decadePresets(): RangePreset[] {
   const latest = currentDecade();
@@ -74,6 +88,12 @@ const RUNTIME_PRESETS: RangePreset[] = [
   { label: "Over 2 hours", filters: [{ type: "runtime", key: "with_runtime.gte", value: 120 }] },
 ];
 
+const VOTE_PRESETS: RangePreset[] = [
+  { label: "100+ votes", filters: [{ type: "ratingCount", key: "vote_count.gte", value: 100 }] },
+  { label: "1,000+ votes", filters: [{ type: "ratingCount", key: "vote_count.gte", value: 1000 }] },
+  { label: "10,000+ votes", filters: [{ type: "ratingCount", key: "vote_count.gte", value: 10000 }] },
+];
+
 interface FilterDiscoveryProps {
   options: FilterOptions;
   /** The current search's criteria, to refine rather than start over */
@@ -82,8 +102,8 @@ interface FilterDiscoveryProps {
 }
 
 /**
- * The "Explore with filters" sheet contents: genres first, a few common
- * criteria to add, the rest under "More filters". Nothing is required.
+ * The "Explore with filters" sheet contents: genres first, then any other
+ * criterion added as a section with suggested pills. Nothing is required.
  */
 export default function FilterDiscovery({ options, initialFilters, initialSort }: FilterDiscoveryProps) {
   const navigate = useNavigate();
@@ -98,7 +118,7 @@ export default function FilterDiscovery({ options, initialFilters, initialSort }
       : null;
     return liveSort || initialSort || DEFAULT_SORT;
   });
-  // The text inputs and sliders only read their values when they mount, so remount them after outside edits
+  // Range sliders only read their values when they mount, so remount them after outside edits
   const [revision, setRevision] = useState(0);
   const replaceAll = (next: DiscoverFilter[]) => {
     setFilters(next);
@@ -118,34 +138,60 @@ export default function FilterDiscovery({ options, initialFilters, initialSort }
   const setKey = (next: DiscoverFilter) => setFilters((prev) => withKeyFilter(prev, next));
   const setRangeOf = (type: RangeType) => (values: DiscoverFilter[]) => setFilters((prev) => withRange(prev, type, values));
 
-  const [openSections, setOpenSections] = useState<Set<OptionalSection>>(() => {
-    const initial = new Set<OptionalSection>();
-    if (rangeFilters(filters, "releaseYear").length) initial.add("period");
-    if (rangeFilters(filters, "ratingAvg").length) initial.add("rating");
-    if (byKey("with_watch_providers") || usingServices) initial.add("watch");
+  // Sections
+  const [openSections, setOpenSections] = useState<Set<SectionId>>(() => {
+    const initial = new Set<SectionId>([...PRIMARY, ...MORE].filter((id) => sectionHasValue(id, filters)));
+    if (usingServices) initial.add("watch");
     return initial;
   });
-  const openSection = (section: OptionalSection) => setOpenSections((prev) => new Set(prev).add(section));
-  const removeSection = (section: OptionalSection) => {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const openSection = (id: SectionId) => setOpenSections((prev) => new Set(prev).add(id));
+  const removeSection = (id: SectionId) => {
     setOpenSections((prev) => {
       const next = new Set(prev);
-      next.delete(section);
+      next.delete(id);
       return next;
     });
-    if (section === "period") setFilters((prev) => withRange(prev, "releaseYear", []));
-    if (section === "rating") setFilters((prev) => withRange(prev, "ratingAvg", []));
-    if (section === "watch") {
-      setFilters((prev) => prev.filter((filter) => filter.key !== "with_watch_providers"));
-      if (canUseServices) setServicesChoice("all");
-    }
+    setFilters((prev) => withoutSection(id, prev));
+    if (id === "watch" && canUseServices) setServicesChoice("all");
   };
-  const closedSections = (Object.keys(SECTION_LABELS) as OptionalSection[]).filter((s) => !openSections.has(s));
 
-  const moreCount = toCriteria(filters).filter((c) => MORE_KEYS.includes(c.id.split(":")[0])).length;
-  const [moreOpen, setMoreOpen] = useState(moreCount > 0);
+  // Keywords and studios can be included or left out
+  const [keywordMode, setKeywordMode] = useState<"with" | "without">(
+    () => (byKey("without_keywords") && !byKey("with_keywords") ? "without" : "with")
+  );
+  const [studioMode, setStudioMode] = useState<"with" | "without">(
+    () => (byKey("without_companies") && !byKey("with_companies") ? "without" : "with")
+  );
 
-  const encoded = encodeFilters(filters);
-  const count = useFilmCount(encoded, services);
+  // Suggestions
+  const trending = useTrendingPicks({ enabled: openSections.has("crew") || openSections.has("keywords") });
+  const actors = useMemo<ListItem[]>(
+    () => options.people
+      .filter((person) => person.known_for_department === "Acting")
+      .slice(0, 12)
+      .map((person) => ({ id: String(person.id), name: person.name, image: person.profile_path })),
+    [options.people]
+  );
+  const countries = useMemo<ListItem[]>(
+    () => options.regions.map((region) => ({ id: region.iso_3166_1, name: region.english_name })).sort((a, b) => a.name.localeCompare(b.name)),
+    [options.regions]
+  );
+  const languages = useMemo<ListItem[]>(
+    () => options.languages.map((language) => ({ id: language.iso_639_1, name: language.english_name })).sort((a, b) => a.name.localeCompare(b.name)),
+    [options.languages]
+  );
+  const providers = useMemo<ListItem[]>(
+    () => [...options.providers]
+      .sort((a, b) => a.display_priority - b.display_priority)
+      .map((provider) => ({ id: String(provider.provider_id), name: provider.provider_name, image: provider.logo_path })),
+    [options.providers]
+  );
+  const trendingKeywords = (trending.data?.keywords ?? []).filter((keyword) => !CURATED_KEYWORDS.some((k) => k.id === keyword.id));
+  const crewRow = (label: string, items: ListItem[] | undefined) => ({ label, items: items ?? [], loading: trending.isPending });
+
+  // Footer
+  const count = useFilmCount(encodeFilters(filters), services);
   const total = count.data?.total;
   // TMDB stops counting at about 20,000
   const showLabel =
@@ -154,6 +200,182 @@ export default function FilterDiscovery({ options, initialFilters, initialSort }
       : total === 0
         ? "No films match"
         : `Show ${total >= 20000 ? "20K+" : formatReadableNumber(total)} films`;
+
+  const renderSection = (id: SectionId): ReactNode => {
+    switch (id) {
+      case "period":
+        return (
+          <PresetRange
+            key={`period-${revision}`}
+            presets={decadePresets()}
+            current={rangeFilters(filters, "releaseYear")}
+            onChange={setRangeOf("releaseYear")}
+            custom={<ReleaseYearSlider onValueChange={setRangeOf("releaseYear")} defaults={rangeFilters(filters, "releaseYear")} />}
+          />
+        );
+      case "rating":
+        return (
+          <PresetRange
+            key={`rating-${revision}`}
+            presets={RATING_PRESETS}
+            current={rangeFilters(filters, "ratingAvg")}
+            onChange={setRangeOf("ratingAvg")}
+            custom={<RatingAvgSlider onValueChange={setRangeOf("ratingAvg")} defaults={rangeFilters(filters, "ratingAvg")} />}
+          />
+        );
+      case "watch":
+        return (
+          <Stack gap={4}>
+            <ServicesSwitch mode={servicesMode} hasServices={canUseServices} onChange={setServicesChoice} />
+            {/* Your services replace any picked here, so hide the picker while they apply */}
+            {!usingServices && (
+              <ListPicker
+                filterKey="with_watch_providers"
+                type="providers"
+                filter={byKey("with_watch_providers")}
+                onChange={setKey}
+                rows={[{ items: providers.slice(0, 12) }]}
+                search={{ placeholder: "Find a service", source: { items: providers } }}
+                palette="green"
+                imageStyle="logo"
+              />
+            )}
+          </Stack>
+        );
+      case "keywords": {
+        const key = `${keywordMode}_keywords`;
+        return (
+          <Stack gap={3}>
+            <IncludeSwitch mode={keywordMode} onChange={setKeywordMode} />
+            <ListPicker
+              filterKey={key}
+              type="keyword"
+              filter={byKey(key)}
+              onChange={setKey}
+              rows={[
+                { label: "Popular", items: CURATED_KEYWORDS },
+                ...(trending.isPending || trendingKeywords.length > 0
+                  ? [{ label: "Trending this week", items: trendingKeywords, loading: trending.isPending }]
+                  : []),
+              ]}
+              search={{ placeholder: "Find a keyword", source: { kind: "keyword" } }}
+              matchToggle={keywordMode === "with"}
+              disabledIds={listIds(byKey(keywordMode === "with" ? "without_keywords" : "with_keywords"))}
+              palette={keywordMode === "with" ? "orange" : "red"}
+            />
+          </Stack>
+        );
+      }
+      case "cast":
+        return (
+          <ListPicker
+            filterKey="with_cast"
+            type="cast"
+            filter={byKey("with_cast")}
+            onChange={setKey}
+            rows={[{ label: "Trending", items: actors }]}
+            search={{ placeholder: "Find an actor", source: { kind: "person" } }}
+            matchToggle
+            defaultAny={false}
+            palette="blue"
+            imageStyle="person"
+          />
+        );
+      case "crew":
+        return (
+          <ListPicker
+            filterKey="with_crew"
+            type="crew"
+            filter={byKey("with_crew")}
+            onChange={setKey}
+            rows={[
+              crewRow("Directors", trending.data?.directors),
+              crewRow("Writers", trending.data?.writers),
+              crewRow("Composers", trending.data?.composers),
+            ]}
+            search={{ placeholder: "Find a director, writer or composer", source: { kind: "person" } }}
+            matchToggle
+            defaultAny={false}
+            palette="blue"
+            imageStyle="person"
+          />
+        );
+      case "studios": {
+        const key = `${studioMode}_companies`;
+        return (
+          <Stack gap={3}>
+            <IncludeSwitch mode={studioMode} onChange={setStudioMode} />
+            <ListPicker
+              filterKey={key}
+              type="company"
+              filter={byKey(key)}
+              onChange={setKey}
+              rows={[{ items: POPULAR_STUDIOS }]}
+              search={{ placeholder: "Find a studio", source: { kind: "company" } }}
+              matchToggle={studioMode === "with"}
+              disabledIds={listIds(byKey(studioMode === "with" ? "without_companies" : "with_companies"))}
+              palette={studioMode === "with" ? "orange" : "red"}
+            />
+          </Stack>
+        );
+      }
+      case "country":
+        return (
+          <ListPicker
+            filterKey="with_origin_country"
+            type="countries"
+            filter={byKey("with_origin_country")}
+            onChange={setKey}
+            rows={[{ items: pickInOrder(TOP_COUNTRY_CODES, countries) }]}
+            search={{ placeholder: "Find a country", source: { items: countries } }}
+          />
+        );
+      case "language":
+        return (
+          <ListPicker
+            filterKey="with_original_language"
+            type="languages"
+            filter={byKey("with_original_language")}
+            onChange={setKey}
+            rows={[{ items: pickInOrder(TOP_LANGUAGE_CODES, languages) }]}
+            search={{ placeholder: "Find a language", source: { items: languages } }}
+          />
+        );
+      case "runtime":
+        return (
+          <PresetRange
+            key={`runtime-${revision}`}
+            presets={RUNTIME_PRESETS}
+            current={rangeFilters(filters, "runtime")}
+            onChange={setRangeOf("runtime")}
+            custom={<RuntimeSlider onValueChange={setRangeOf("runtime")} defaults={rangeFilters(filters, "runtime")} />}
+          />
+        );
+      case "votes":
+        return (
+          <PresetRange
+            key={`votes-${revision}`}
+            presets={VOTE_PRESETS}
+            current={rangeFilters(filters, "ratingCount")}
+            onChange={setRangeOf("ratingCount")}
+            custom={<RatingCountSlider onValueChange={setRangeOf("ratingCount")} defaults={rangeFilters(filters, "ratingCount")} />}
+          />
+        );
+      case "excludeGenres":
+        return (
+          <GenreChips
+            genres={options.genres}
+            filterKey="without_genres"
+            filter={byKey("without_genres")}
+            onChange={setKey}
+            disabledIds={genreIds(byKey("with_genres"))}
+          />
+        );
+    }
+  };
+
+  const closedPrimary = PRIMARY.filter((id) => !openSections.has(id));
+  const closedMore = MORE.filter((id) => !openSections.has(id));
 
   return (
     <>
@@ -172,127 +394,29 @@ export default function FilterDiscovery({ options, initialFilters, initialSort }
             />
           </Stack>
 
-          {openSections.has("period") && (
-            <Section title={SECTION_LABELS.period} onRemove={() => removeSection("period")}>
-              <PresetRange
-                key={`period-${revision}`}
-                presets={decadePresets()}
-                current={rangeFilters(filters, "releaseYear")}
-                onChange={setRangeOf("releaseYear")}
-                custom={<ReleaseYearSlider onValueChange={setRangeOf("releaseYear")} defaults={rangeFilters(filters, "releaseYear")} />}
-              />
+          {[...PRIMARY, ...MORE].filter((id) => openSections.has(id)).map((id) => (
+            <Section key={id} title={SECTIONS[id].label} onRemove={() => removeSection(id)}>
+              {renderSection(id)}
             </Section>
-          )}
-          {openSections.has("rating") && (
-            <Section title={SECTION_LABELS.rating} onRemove={() => removeSection("rating")}>
-              <PresetRange
-                key={`rating-${revision}`}
-                presets={RATING_PRESETS}
-                current={rangeFilters(filters, "ratingAvg")}
-                onChange={setRangeOf("ratingAvg")}
-                custom={<RatingAvgSlider onValueChange={setRangeOf("ratingAvg")} defaults={rangeFilters(filters, "ratingAvg")} />}
-              />
-            </Section>
-          )}
-          {openSections.has("watch") && (
-            <Section title={SECTION_LABELS.watch} onRemove={() => removeSection("watch")}>
-              <Stack gap={4}>
-                <ServicesSwitch mode={servicesMode} hasServices={canUseServices} onChange={setServicesChoice} />
-                {/* Your services replace any providers picked here, so hide the picker while they apply */}
-                {!usingServices && (
-                  <ProviderCommandEngine
-                    key={`providers-${revision}`}
-                    providers={options.providers}
-                    onSelect={setKey}
-                    defaults={byKey("with_watch_providers")?.name}
-                  />
-                )}
-              </Stack>
-            </Section>
-          )}
+          ))}
 
-          {closedSections.length > 0 && (
+          <Stack gap={3}>
             <Wrap gap={2}>
-              {closedSections.map((section) => (
-                <Button key={section} size="sm" variant="outline" borderStyle="dashed" rounded="full" onClick={() => openSection(section)}>
-                  <LuPlus /> {SECTION_LABELS[section]}
-                </Button>
+              {closedPrimary.map((id) => (
+                <AddButton key={id} label={SECTIONS[id].label} onClick={() => openSection(id)} />
               ))}
+              {closedMore.length > 0 && (
+                <Button size="sm" variant="ghost" color="fg.muted" rounded="full" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>
+                  More filters {moreOpen ? <LuChevronUp /> : <LuChevronDown />}
+                </Button>
+              )}
             </Wrap>
-          )}
-
-          <Stack gap={5}>
-            <Button
-              alignSelf="flex-start"
-              variant="ghost"
-              size="sm"
-              px={2}
-              ml={-2}
-              color="fg.muted"
-              aria-expanded={moreOpen}
-              onClick={() => setMoreOpen(!moreOpen)}
-            >
-              More filters
-              {moreCount > 0 && <Badge size="xs" colorPalette="orange">{moreCount}</Badge>}
-              {moreOpen ? <LuChevronUp /> : <LuChevronDown />}
-            </Button>
-            {moreOpen && (
-              <Stack gap={5}>
-                <Field label="Keywords">
-                  <KeywordCommandEngine
-                    key={`keywords-${revision}`}
-                    onSelect={setKey}
-                    defaults={byKey("with_keywords")?.name}
-                    defaultValue={byKey("with_keywords")}
-                    withoutDefaults={byKey("without_keywords")?.name}
-                    withoutDefaultValue={byKey("without_keywords")}
-                  />
-                </Field>
-                <Field label="Cast">
-                  <CastCommandEngine key={`cast-${revision}`} people={options.people} onSelect={setKey} defaults={byKey("with_cast")?.name} />
-                </Field>
-                <Field label="Studios">
-                  <CompanyCommandEngine
-                    key={`companies-${revision}`}
-                    onSelect={setKey}
-                    defaults={byKey("with_companies")?.name}
-                    defaultValue={byKey("with_companies")}
-                    withoutDefaults={byKey("without_companies")?.name}
-                    withoutDefaultValue={byKey("without_companies")}
-                  />
-                </Field>
-                <Flex gap={5} direction={{ base: "column", sm: "row" }}>
-                  <Field label="Country of origin">
-                    <CountryCommandEngine key={`country-${revision}`} countries={options.regions} onSelect={setKey} defaults={byKey("with_origin_country")?.name} />
-                  </Field>
-                  <Field label="Original language">
-                    <LanguageCommandEngine key={`language-${revision}`} languages={options.languages} onSelect={setKey} defaults={byKey("with_original_language")?.name} />
-                  </Field>
-                </Flex>
-                <Field label="Runtime">
-                  <PresetRange
-                    key={`runtime-${revision}`}
-                    presets={RUNTIME_PRESETS}
-                    current={rangeFilters(filters, "runtime")}
-                    onChange={setRangeOf("runtime")}
-                    custom={<RuntimeSlider onValueChange={setRangeOf("runtime")} defaults={rangeFilters(filters, "runtime")} />}
-                  />
-                </Field>
-                <Field label="Number of votes">
-                  <Box px={2} pb={6}>
-                    <RatingCountSlider key={`votes-${revision}`} onValueChange={setRangeOf("ratingCount")} defaults={rangeFilters(filters, "ratingCount")} />
-                  </Box>
-                </Field>
-                <Field label="Leave out genres">
-                  <GenreChips
-                    genres={options.genres}
-                    filterKey="without_genres"
-                    filter={byKey("without_genres")}
-                    onChange={setKey}
-                    disabledIds={genreIds(byKey("with_genres"))}
-                  />
-                </Field>
-              </Stack>
+            {moreOpen && closedMore.length > 0 && (
+              <Wrap gap={2}>
+                {closedMore.map((id) => (
+                  <AddButton key={id} label={SECTIONS[id].label} onClick={() => openSection(id)} />
+                ))}
+              </Wrap>
             )}
           </Stack>
         </Stack>
@@ -316,6 +440,27 @@ export default function FilterDiscovery({ options, initialFilters, initialSort }
   );
 }
 
+function listIds(filter?: DiscoverFilter): string[] {
+  return filter ? String(filter.value).split(/[,|]/).filter(Boolean) : [];
+}
+
+function IncludeSwitch({ mode, onChange }: { mode: "with" | "without"; onChange: (mode: "with" | "without") => void }) {
+  return (
+    <SegmentGroup.Root size="xs" alignSelf="flex-start" value={mode} onValueChange={(e) => onChange(e.value as "with" | "without")}>
+      <SegmentGroup.Indicator />
+      <SegmentGroup.Items items={[{ value: "with", label: "Include" }, { value: "without", label: "Leave out" }]} />
+    </SegmentGroup.Root>
+  );
+}
+
+function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <Button size="sm" variant="outline" borderStyle="dashed" rounded="full" onClick={onClick}>
+      <LuPlus /> {label}
+    </Button>
+  );
+}
+
 function Section({ title, onRemove, children }: { title: string; onRemove: () => void; children: ReactNode }) {
   return (
     <Stack gap={3}>
@@ -323,15 +468,6 @@ function Section({ title, onRemove, children }: { title: string; onRemove: () =>
         <Text fontWeight="semibold" fontSize="sm">{title}</Text>
         <CloseButton size="2xs" variant="ghost" aria-label={`Remove ${title.toLowerCase()}`} onClick={onRemove} />
       </Flex>
-      {children}
-    </Stack>
-  );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <Stack gap={2} flex="1" minW={0}>
-      <Text fontSize="xs" fontWeight="medium" color="fg.muted">{label}</Text>
       {children}
     </Stack>
   );

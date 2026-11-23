@@ -33,3 +33,24 @@ export interface FilterOptions {
   /** The user's saved services; null or absent when signed out */
   streaming?: StreamingSettings | null;
 }
+
+/** One pickable value in a list filter: a TMDB id (as a string) or an ISO code */
+export interface ListItem {
+  id: string;
+  name: string;
+  /** TMDB image path: a person's photo or a provider's logo */
+  image?: string | null;
+  /** Shown in search results, e.g. a person's department */
+  detail?: string;
+}
+
+/** What the filter dialog's TMDB search boxes look up */
+export type SearchKind = "keyword" | "company" | "person";
+
+/** Suggestions drawn from this week's trending films */
+export interface TrendingPicks {
+  directors: ListItem[];
+  writers: ListItem[];
+  composers: ListItem[];
+  keywords: ListItem[];
+}

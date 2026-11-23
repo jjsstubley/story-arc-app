@@ -118,7 +118,11 @@ export const action = route;
   desktop, a bottom sheet on phones). The filter dialog (`FilterDiscovery`) edits a draft and applies it on "Show N films"
   (count from `api.discover.count`); results pages show the criteria as removable chips (`CriteriaBar`) and reopen the
   dialog to refine. Filter searches land on `/search/results`; build links with `resultsPath` / `genreResultsPath`.
-  Chip labels and single-item removal live in `criteria.ts`. A genre is just a filter: `/genres/:genre` redirects to its results.
+  Chip labels and single-item removal live in `criteria.ts`. Every criterion is a section added from a "+" pill, with
+  suggested pills (`suggestions.ts` holds curated TMDB ids; crew and trending keywords come from `api.discover.trending`,
+  built from this week's trending films and cached in memory for 6 hours) plus a search box (`api.discover.search`).
+  TMDB only honours a list joined entirely with "," (all) or "|" (any): a mix like `27,35|18` silently drops part of it,
+  so don't bring back per-item AND/OR. `without_*` always means "none of these". A genre is just a filter: `/genres/:genre` redirects to its results.
   AI discovery: the dialog's prompt opens `/discover/ai?q=…&r=…` (each `r` is a refinement, composed into one query for
   the existing `/api/suggestions` stream, which already applies the taste profile); the page streams from the client. Global search (`/search/overview`) is separate; don't fold it in.
 - **Entitlements:** `~/features/entitlements` decides who can use premium capabilities (`useEntitlement("ai-discovery")`
