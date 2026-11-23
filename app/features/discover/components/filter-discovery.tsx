@@ -1,7 +1,7 @@
 import { Box, Button, CloseButton, Flex, Heading, SegmentGroup, Stack, Text, Wrap } from "@chakra-ui/react";
 import { useLocation, useNavigate, useSearchParams } from "@remix-run/react";
 import { useMemo, useState, type ReactNode } from "react";
-import { LuChevronDown, LuChevronUp, LuPlus } from "react-icons/lu";
+import { LuPlus } from "react-icons/lu";
 
 import SortMenu from "~/components/search/filters/sort-menu";
 import RatingAvgSlider from "~/components/search/sliders/rating-avg";
@@ -49,8 +49,10 @@ const SECTIONS: Record<SectionId, { label: string; keys?: string[]; types?: Rang
   votes: { label: "Number of votes", types: ["ratingCount"] },
   excludeGenres: { label: "Leave out genres", keys: ["without_genres"] },
 };
-const PRIMARY: SectionId[] = ["period", "rating", "watch"];
-const MORE: SectionId[] = ["keywords", "cast", "crew", "studios", "country", "language", "runtime", "votes", "excludeGenres"];
+/** The order sections are offered and shown in: the most used first */
+const ORDER: SectionId[] = [
+  "period", "rating", "watch", "keywords", "cast", "crew", "studios", "country", "language", "runtime", "votes", "excludeGenres",
+];
 
 function sectionHasValue(id: SectionId, filters: DiscoverFilter[]): boolean {
   const { keys = [], types = [] } = SECTIONS[id];
@@ -140,11 +142,10 @@ export default function FilterDiscovery({ options, initialFilters, initialSort }
 
   // Sections
   const [openSections, setOpenSections] = useState<Set<SectionId>>(() => {
-    const initial = new Set<SectionId>([...PRIMARY, ...MORE].filter((id) => sectionHasValue(id, filters)));
+    const initial = new Set<SectionId>(ORDER.filter((id) => sectionHasValue(id, filters)));
     if (usingServices) initial.add("watch");
     return initial;
   });
-  const [moreOpen, setMoreOpen] = useState(false);
   const openSection = (id: SectionId) => setOpenSections((prev) => new Set(prev).add(id));
   const removeSection = (id: SectionId) => {
     setOpenSections((prev) => {
@@ -374,8 +375,7 @@ export default function FilterDiscovery({ options, initialFilters, initialSort }
     }
   };
 
-  const closedPrimary = PRIMARY.filter((id) => !openSections.has(id));
-  const closedMore = MORE.filter((id) => !openSections.has(id));
+  const closedSections = ORDER.filter((id) => !openSections.has(id));
 
   return (
     <>
@@ -394,31 +394,19 @@ export default function FilterDiscovery({ options, initialFilters, initialSort }
             />
           </Stack>
 
-          {[...PRIMARY, ...MORE].filter((id) => openSections.has(id)).map((id) => (
+          {ORDER.filter((id) => openSections.has(id)).map((id) => (
             <Section key={id} title={SECTIONS[id].label} onRemove={() => removeSection(id)}>
               {renderSection(id)}
             </Section>
           ))}
 
-          <Stack gap={3}>
+          {closedSections.length > 0 && (
             <Wrap gap={2}>
-              {closedPrimary.map((id) => (
+              {closedSections.map((id) => (
                 <AddButton key={id} label={SECTIONS[id].label} onClick={() => openSection(id)} />
               ))}
-              {closedMore.length > 0 && (
-                <Button size="sm" variant="ghost" color="fg.muted" rounded="full" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>
-                  More filters {moreOpen ? <LuChevronUp /> : <LuChevronDown />}
-                </Button>
-              )}
             </Wrap>
-            {moreOpen && closedMore.length > 0 && (
-              <Wrap gap={2}>
-                {closedMore.map((id) => (
-                  <AddButton key={id} label={SECTIONS[id].label} onClick={() => openSection(id)} />
-                ))}
-              </Wrap>
-            )}
-          </Stack>
+          )}
         </Stack>
       </SheetBody>
       <SheetFooter>

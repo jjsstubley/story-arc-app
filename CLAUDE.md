@@ -118,7 +118,7 @@ export const action = route;
   desktop, a bottom sheet on phones). The filter dialog (`FilterDiscovery`) edits a draft and applies it on "Show N films"
   (count from `api.discover.count`); results pages show the criteria as removable chips (`CriteriaBar`) and reopen the
   dialog to refine. Filter searches land on `/search/results`; build links with `resultsPath` / `genreResultsPath`.
-  Chip labels and single-item removal live in `criteria.ts`. Every criterion is a section added from a "+" pill, with
+  Chip labels and single-item removal live in `criteria.ts`. Every criterion is a section added from a "+" pill (all offered at once; no "More filters"), with
   suggested pills (`suggestions.ts` holds curated TMDB ids; crew and trending keywords come from `api.discover.trending`,
   built from this week's trending films and cached in memory for 6 hours) plus a search box (`api.discover.search`).
   TMDB only honours a list joined entirely with "," (all) or "|" (any): a mix like `27,35|18` silently drops part of it,
