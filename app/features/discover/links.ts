@@ -4,6 +4,8 @@ import type { DiscoverFilter } from "./types";
 
 export const RESULTS_PATH = "/search/results";
 export const DEFAULT_SORT = "popularity.desc";
+/** `?watched=hide` leaves out films the user has watched */
+export const WATCHED_PARAM = "watched";
 
 /** `?filters=` for these criteria; empty when there are none */
 export function encodeFilters(filters: DiscoverFilter[]): string {
@@ -16,11 +18,17 @@ export function genreFilter(genre: { id: number; name: string }): DiscoverFilter
 }
 
 /** The filter results page for these criteria */
-export function resultsPath(filters: DiscoverFilter[], sort: string = DEFAULT_SORT, services?: ServicesMode | null): string {
+export function resultsPath(
+  filters: DiscoverFilter[],
+  sort: string = DEFAULT_SORT,
+  services?: ServicesMode | null,
+  { hideWatched = false }: { hideWatched?: boolean } = {}
+): string {
   const params = new URLSearchParams({ sort });
   const encoded = encodeFilters(filters);
   if (encoded) params.set("filters", encoded);
   if (services) params.set(SERVICES_PARAM, services);
+  if (hideWatched) params.set(WATCHED_PARAM, "hide");
   return `${RESULTS_PATH}?${params}`;
 }
 

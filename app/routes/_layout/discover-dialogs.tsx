@@ -14,7 +14,7 @@ export default function DiscoverDialogs({ filters, signedIn }: { filters: Filter
   return (
     <>
       <DiscoverSheet open={mode === "filters"} onClose={close} title="Explore with filters">
-        <FilterDiscovery options={filters} initialFilters={filters.defaults} initialSort={filters.sort_by} />
+        <FilterDiscovery options={filters} initialFilters={filters.defaults} initialSort={filters.sort_by} signedIn={signedIn} />
       </DiscoverSheet>
       <DiscoverSheet open={mode === "ai"} onClose={close} title="AI discovery" badge={<PremiumBadge />}>
         <SheetBody>

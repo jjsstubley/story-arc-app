@@ -124,7 +124,11 @@ export const action = route;
   TMDB only honours a list joined entirely with "," (all) or "|" (any): a mix like `27,35|18` silently drops part of it,
   so don't bring back per-item AND/OR. `without_*` always means "none of these".
   The Story arc section is TMDB keywords (`STORY_ARCS`), sharing the one `with_keywords` list with Keywords; it doesn't
-  use `film_story_profiles.arc_type`, which only covers profiled films and can't be combined with TMDB discover. A genre is just a filter: `/genres/:genre` redirects to its results.
+  use `film_story_profiles.arc_type`, which only covers profiled films and can't be combined with TMDB discover.
+  Results come from `getDiscoverResults` (features/discover). `?watched=hide` drops the user's watched films per page
+  (TMDB's total still counts them). The "Best for me" sort (`TASTE_SORT`) can't be done by TMDB: the server ranks the
+  top `TASTE_POOL_PAGES` pages of popular matches with `taste-score.ts` (taste preferences plus story profiles where a
+  film has one) and returns them as one page. Both need an account; signed out they fall back silently. A genre is just a filter: `/genres/:genre` redirects to its results.
   AI discovery: the dialog's prompt opens `/discover/ai?q=…&r=…` (each `r` is a refinement, composed into one query for
   the existing `/api/suggestions` stream, which already applies the taste profile); the page streams from the client. Global search (`/search/overview`) is separate; don't fold it in.
 - **Entitlements:** `~/features/entitlements` decides who can use premium capabilities (`useEntitlement("ai-discovery")`

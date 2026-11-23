@@ -20,12 +20,14 @@ import {
 import { formatReadableNumber } from "~/utils/helpers";
 
 import { currentDecade, rangeFilters, withKeyFilter, withRange, type RangeType } from "../criteria";
-import { DEFAULT_SORT, RESULTS_PATH, encodeFilters, resultsPath } from "../links";
+import { RESULTS_PATH, encodeFilters, resultsPath } from "../links";
+import { TASTE_SORT, effectiveSort, parseHideWatched } from "../results";
 import { useFilmCount, useTrendingPicks } from "../queries";
 import { ERAS, periodFilters, recentPeriods, yearsLabel } from "../periods";
 import { CURATED_KEYWORDS, POPULAR_STUDIOS, STORY_ARCS, STORY_ARC_IDS, TOP_COUNTRY_CODES, TOP_LANGUAGE_CODES, pickInOrder } from "../suggestions";
 import type { DiscoverFilter, FilterOptions, ListItem } from "../types";
 import CriteriaChips from "./criteria-chips";
+import HideWatchedSwitch from "./hide-watched-switch";
 import { SheetBody, SheetFooter } from "./discover-sheet";
 import GenreChips, { genreIds } from "./genre-chips";
 import ListPicker from "./list-picker";
@@ -132,13 +134,18 @@ interface FilterDiscoveryProps {
   /** The current search's criteria, to refine rather than start over */
   initialFilters?: DiscoverFilter[];
   initialSort?: string | null;
+  /** Offers "Best for me" and "Hide films I've watched" */
+  signedIn: boolean;
 }
+
+/** Stable, so the sort menu's options aren't rebuilt on every render */
+const PERSONAL_SORTS = [{ label: "Best for me", value: TASTE_SORT }];
 
 /**
  * The "Explore with filters" sheet contents: genres first, then any other
  * criterion added as a section with suggested pills. Nothing is required.
  */
-export default function FilterDiscovery({ options, initialFilters, initialSort }: FilterDiscoveryProps) {
+export default function FilterDiscovery({ options, initialFilters, initialSort, signedIn }: FilterDiscoveryProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -149,8 +156,9 @@ export default function FilterDiscovery({ options, initialFilters, initialSort }
     const liveSort = location.pathname === RESULTS_PATH && typeof window !== "undefined"
       ? new URLSearchParams(window.location.search).get("sort")
       : null;
-    return liveSort || initialSort || DEFAULT_SORT;
+    return effectiveSort(liveSort || initialSort || null, signedIn);
   });
+  const [hideWatched, setHideWatched] = useState(() => signedIn && parseHideWatched(searchParams));
   // Range sliders only read their values when they mount, so remount them after outside edits
   const [revision, setRevision] = useState(0);
   const replaceAll = (next: DiscoverFilter[]) => {
@@ -460,19 +468,22 @@ export default function FilterDiscovery({ options, initialFilters, initialSort }
         </Stack>
       </SheetBody>
       <SheetFooter>
-        <Flex gap={3} align="center">
-          <Box width={{ base: "150px", sm: "200px" }} flexShrink={0}>
-            <SortMenu value={sort} onChange={(value) => setSort(value[0])} />
-          </Box>
-          <Button
-            flex="1"
-            colorPalette="orange"
-            disabled={total === 0}
-            onClick={() => navigate(resultsPath(filters, sort, services))}
-          >
-            {showLabel}
-          </Button>
-        </Flex>
+        <Stack gap={3}>
+          {signedIn && <HideWatchedSwitch checked={hideWatched} onChange={setHideWatched} />}
+          <Flex gap={3} align="center">
+            <Box width={{ base: "150px", sm: "200px" }} flexShrink={0}>
+              <SortMenu value={sort} onChange={(value) => setSort(value[0])} extraOptions={signedIn ? PERSONAL_SORTS : undefined} />
+            </Box>
+            <Button
+              flex="1"
+              colorPalette="orange"
+              disabled={total === 0}
+              onClick={() => navigate(resultsPath(filters, sort, services, { hideWatched }))}
+            >
+              {showLabel}
+            </Button>
+          </Flex>
+        </Stack>
       </SheetFooter>
     </>
   );

@@ -1,5 +1,5 @@
 import { Box, Flex, Heading, Text } from "@chakra-ui/react";
-import SortMenu from "~/components/search/filters/sort-menu";
+import SortMenu, { type SortOption } from "~/components/search/filters/sort-menu";
 import { useScrolledPast } from "~/hooks/use-scrolled-past";
 import { formatReadableNumber } from "~/utils/helpers";
 
@@ -12,6 +12,8 @@ interface ResultsHeaderProps {
   backdropPath?: string | null;
   sort: string;
   onSortChange: (sort: string) => void;
+  /** Extra sorts offered first, e.g. "Best for me" */
+  sortOptions?: SortOption[];
 }
 
 /**
@@ -36,7 +38,7 @@ export default function ResultsHeader(props: ResultsHeaderProps) {
   );
 }
 
-function ResultsHero({ eyebrow, title, totalResults, backdropPath, sort, onSortChange }: ResultsHeaderProps) {
+function ResultsHero({ eyebrow, title, totalResults, backdropPath, sort, onSortChange, sortOptions }: ResultsHeaderProps) {
   return (
     <Box position="relative" overflow="hidden" bg="bg.muted" mx={-4} mt={-4}>
       {backdropPath && (
@@ -88,14 +90,14 @@ function ResultsHero({ eyebrow, title, totalResults, backdropPath, sort, onSortC
           )}
         </Box>
         <Box width={{ base: "100%", sm: "200px" }} flexShrink={0}>
-          <SortMenu value={sort} onChange={(val) => onSortChange(val[0])} />
+          <SortMenu value={sort} onChange={(val) => onSortChange(val[0])} extraOptions={sortOptions} />
         </Box>
       </Flex>
     </Box>
   );
 }
 
-function ResultsStickyBar({ eyebrow, title, totalResults, backdropPath, sort, onSortChange, visible }: ResultsHeaderProps & { visible: boolean }) {
+function ResultsStickyBar({ eyebrow, title, totalResults, backdropPath, sort, onSortChange, sortOptions, visible }: ResultsHeaderProps & { visible: boolean }) {
   return (
     <Box
       position="absolute"
@@ -144,7 +146,7 @@ function ResultsStickyBar({ eyebrow, title, totalResults, backdropPath, sort, on
           </Text>
         </Box>
         <Box width={{ base: "160px", sm: "200px" }} flexShrink={0}>
-          <SortMenu value={sort} onChange={(val) => onSortChange(val[0])} />
+          <SortMenu value={sort} onChange={(val) => onSortChange(val[0])} extraOptions={sortOptions} />
         </Box>
       </Flex>
     </Box>

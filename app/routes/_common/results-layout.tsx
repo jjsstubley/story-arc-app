@@ -9,6 +9,7 @@ import { TmdbMovieSummaryInterface } from "~/interfaces/tmdb/movie/summary";
 import { useLocation } from "@remix-run/react";
 import { RequestFilterProps } from "~/components/search/filter-search";
 import ResultsHeader from "./results-header";
+import type { SortOption } from "~/components/search/filters/sort-menu";
 
 function useIntersectionObserver(callback: () => void) {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -68,6 +69,8 @@ interface ResultsLayoutProps {
   scope?: string;
   /** Controls shown above the results, below the header */
   toolbar?: ReactNode;
+  /** Extra sorts offered first, e.g. "Best for me" */
+  sortOptions?: SortOption[];
   callback: (pageParam: number, sort: string, filters?: RequestFilterProps[]) => Promise<{
     results: TmdbMovieSummaryInterface[];
     page: number;
@@ -76,7 +79,7 @@ interface ResultsLayoutProps {
 }
 
 
-export default function ResultsLayout({ payload, title, eyebrow, callback, filters, sort_by, scope, toolbar }: ResultsLayoutProps) {
+export default function ResultsLayout({ payload, title, eyebrow, callback, filters, sort_by, scope, toolbar, sortOptions }: ResultsLayoutProps) {
   const parentRef = useRef(null);
   const [sort, setSort] = useState(sort_by);
   const location = useLocation();
@@ -208,6 +211,7 @@ export default function ResultsLayout({ payload, title, eyebrow, callback, filte
               backdropPath={payload.results.find((movie) => movie.backdrop_path)?.backdrop_path}
               sort={sort}
               onSortChange={setSort}
+              sortOptions={sortOptions}
             />
             <Box as="section" flex="1" overflow="hidden" >
               {toolbar && <Box px={4} mb={4}>{toolbar}</Box>}

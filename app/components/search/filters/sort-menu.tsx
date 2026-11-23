@@ -1,10 +1,33 @@
 import { createListCollection, Portal, Select } from "@chakra-ui/react";
+import { useMemo } from "react";
 import { usePortalled } from "~/shared/ui/portal-context";
 
-const SortMenu = ({value, label, onChange} : {value: string, label?: string, onChange: (value: string[]) => void;}) => {
+export interface SortOption {
+  label: string;
+  value: string;
+}
+
+const SORT_OPTIONS: SortOption[] = [
+  { label: "Most popular", value: "popularity.desc" },
+  { label: "Highest rated", value: "vote_average.desc" },
+  { label: "Most rated", value: "vote_count.desc" },
+  { label: "Most recent", value: "primary_release_date.desc" },
+];
+
+interface SortMenuProps {
+  value: string;
+  label?: string;
+  onChange: (value: string[]) => void;
+  /** Shown before the standard sorts, e.g. "Best for me" for signed-in users */
+  extraOptions?: SortOption[];
+}
+
+const SortMenu = ({ value, label, onChange, extraOptions = [] }: SortMenuProps) => {
   const portalled = usePortalled();
+  const collection = useMemo(() => createListCollection({ items: [...extraOptions, ...SORT_OPTIONS] }), [extraOptions]);
+
   return (
-    <Select.Root variant="outline" collection={frameworks} defaultValue={[value]} onValueChange={(e) => onChange(e.value)}>
+    <Select.Root variant="outline" collection={collection} defaultValue={[value]} onValueChange={(e) => onChange(e.value)}>
       <Select.HiddenSelect />
       { label && (<Select.Label mb={2}>{label}</Select.Label>)}
       <Select.Control>
@@ -18,9 +41,9 @@ const SortMenu = ({value, label, onChange} : {value: string, label?: string, onC
       <Portal disabled={!portalled}>
         <Select.Positioner>
           <Select.Content>
-            {frameworks.items.map((framework: {label: string, value: string}) => (
-              <Select.Item item={framework} key={framework.value}>
-                {framework.label}
+            {collection.items.map((option) => (
+              <Select.Item item={option} key={option.value}>
+                {option.label}
                 <Select.ItemIndicator />
               </Select.Item>
             ))}
@@ -30,14 +53,5 @@ const SortMenu = ({value, label, onChange} : {value: string, label?: string, onC
     </Select.Root>
   );
 };
-
-const frameworks = createListCollection({
-  items: [
-    { label: "Most popular", value: "popularity.desc" },
-    { label: "Highest rated", value: "vote_average.desc" },
-    { label: "Most rated", value: "vote_count.desc" },
-    { label: "Most recent", value: "primary_release_date.desc" },
-  ],
-})
 
 export default SortMenu;
