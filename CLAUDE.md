@@ -115,8 +115,10 @@ export const action = route;
   `character_arc` are spoilers: match on them, never show them (`logline` is safe to show).
 - **Discover:** `~/features/discover` owns the Discover nav section (an "Explore with filters" card, an "AI discovery"
   card marked premium, and genre cards) and the dialog they open (`useDiscover().open("filters" | "ai")`; a dialog on
-  desktop, a bottom sheet on phones). Filter searches land on `/search/results`; build links with `resultsPath` /
-  `genreResultsPath`. A genre is just a filter: `/genres/:genre` redirects to its results. AI discovery is premium in the
+  desktop, a bottom sheet on phones). The filter dialog (`FilterDiscovery`) edits a draft and applies it on "Show N films"
+  (count from `api.discover.count`); results pages show the criteria as removable chips (`CriteriaBar`) and reopen the
+  dialog to refine. Filter searches land on `/search/results`; build links with `resultsPath` / `genreResultsPath`.
+  Chip labels and single-item removal live in `criteria.ts`. A genre is just a filter: `/genres/:genre` redirects to its results. AI discovery is premium in the
   UI only; there's no entitlement system yet. Global search (`/search/overview`) is separate; don't fold it in.
 - **Watchlists:** the client addresses lists as `"default"`, `"popcorn"` or a uuid (`watchlistRef(list)`).
   The server resolves `"default"` (creating it on first use); `"popcorn"` is a cookie, so its routes use

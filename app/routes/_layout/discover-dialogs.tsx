@@ -1,7 +1,6 @@
 import { Button, Flex, Input } from "@chakra-ui/react";
 import { useState } from "react";
-import { DiscoverSheet, PremiumBadge, useDiscover } from "~/features/discover";
-import FilterSearch from "~/components/search/filter-search";
+import { DiscoverSheet, FilterDiscovery, PremiumBadge, SheetBody, useDiscover } from "~/features/discover";
 import SuggestionsResults from "~/components/search/suggestions/results";
 import type { FilterOptionsProps } from "~/components/sidepanel/nav-sections";
 import { useSuggestionStream } from "~/hooks/use-suggestion-stream";
@@ -13,19 +12,12 @@ export default function DiscoverDialogs({ filters }: { filters: FilterOptionsPro
   return (
     <>
       <DiscoverSheet open={mode === "filters"} onClose={close} title="Explore with filters">
-        <FilterSearch
-          genres={filters.genres}
-          providers={filters.providers}
-          people={filters.people}
-          regions={filters.regions}
-          languages={filters.languages}
-          defaults={filters.defaults}
-          sort_by={filters.sort_by}
-          streaming={filters.streaming}
-        />
+        <FilterDiscovery options={filters} initialFilters={filters.defaults} initialSort={filters.sort_by} />
       </DiscoverSheet>
       <DiscoverSheet open={mode === "ai"} onClose={close} title="AI discovery" badge={<PremiumBadge />}>
-        <AiDiscovery />
+        <SheetBody>
+          <AiDiscovery />
+        </SheetBody>
       </DiscoverSheet>
     </>
   );

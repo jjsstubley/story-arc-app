@@ -8,7 +8,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { TmdbMovieSummaryInterface } from "~/interfaces/tmdb/movie/summary";
 import { useLocation } from "@remix-run/react";
 import { RequestFilterProps } from "~/components/search/filter-search";
-import ActiveFiltersDisplay from "~/components/search/active-filters-display";
 import ResultsHeader from "./results-header";
 
 function useIntersectionObserver(callback: () => void) {
@@ -212,7 +211,6 @@ export default function ResultsLayout({ payload, title, eyebrow, callback, filte
             />
             <Box as="section" flex="1" overflow="hidden" >
               {toolbar && <Box px={4} mb={4}>{toolbar}</Box>}
-              <ActiveFiltersDisplay filters={filters} />
               {
                 !isLoading && movies.length === 0 && (
                   

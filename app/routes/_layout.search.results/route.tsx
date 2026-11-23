@@ -1,6 +1,7 @@
 import { json, LoaderFunction, type MetaFunction } from "@remix-run/node";
 
 import { useLoaderData, useNavigate } from "@remix-run/react";
+import { Stack } from "@chakra-ui/react";
 
 import ResultsLayout from "../_common/results-layout";
 import ReactQueryProvider from "~/components/providers/react-query-provider";
@@ -11,7 +12,7 @@ import { encodeValues } from "~/utils/helpers";
 import { RequestFilterProps } from "~/components/search/filter-search";
 import { ServicesSwitch, withServicesMode } from "~/features/streaming";
 import { getSearchServices } from "~/features/streaming/index.server";
-import { describeResults } from "~/features/discover";
+import { CriteriaBar, describeResults } from "~/features/discover";
 
 
 export const loader: LoaderFunction = async ({ request }) => {
@@ -64,11 +65,14 @@ export default function Index() {
         sort_by={sort}
         scope={services.mode}
         toolbar={
-          <ServicesSwitch
-            mode={services.mode}
-            hasServices={services.hasServices}
-            onChange={(mode) => navigate(`?${withServicesMode(searchParams, mode)}`, { replace: true })}
-          />
+          <Stack gap={4}>
+            <CriteriaBar filters={decodedFilters} />
+            <ServicesSwitch
+              mode={services.mode}
+              hasServices={services.hasServices}
+              onChange={(mode) => navigate(`?${withServicesMode(searchParams, mode)}`, { replace: true })}
+            />
+          </Stack>
         }
         callback={async (pageParam, sort, filters) => {
           const newParams = new URLSearchParams(searchParams);
