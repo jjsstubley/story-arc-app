@@ -12,6 +12,7 @@ import { LuFilter } from "react-icons/lu";
 import { IoSparklesOutline } from "react-icons/io5";
 import SuggestionsInput from "../../search/suggestions";
 import { PersonSummaryForInterface } from "~/interfaces/tmdb/people/summary";
+import type { StreamingSettings } from "~/features/streaming";
 
 interface FilterOptionsProps {
     genres: GenreInterface[], 
@@ -21,6 +22,7 @@ interface FilterOptionsProps {
     languages: LanguagesInterface[]
     defaults?: RequestFilterProps[]
     sort_by?: string
+    streaming?: StreamingSettings | null
 }
 
 interface RequestFilterProps {
@@ -31,7 +33,7 @@ interface RequestFilterProps {
     disabled?: boolean
   }
 
-const SearchNavSection = ({genres, providers, people, regions, languages, defaults, sort_by} : FilterOptionsProps) => {
+const SearchNavSection = ({genres, providers, people, regions, languages, defaults, sort_by, streaming} : FilterOptionsProps) => {
   const sections = [
     {
       title: "By Title",
@@ -45,7 +47,7 @@ const SearchNavSection = ({genres, providers, people, regions, languages, defaul
       value: "filters",
       description: "Browse from selected filters",
       icon: <LuFilter color="whiteAlpha.600" />,
-      content: <FilterSearch genres={genres} providers={providers} people={people} regions={regions} languages={languages} defaults={defaults} sort_by={sort_by} />
+      content: <FilterSearch genres={genres} providers={providers} people={people} regions={regions} languages={languages} defaults={defaults} sort_by={sort_by} streaming={streaming} />
     },
     {
       title: "By Description",

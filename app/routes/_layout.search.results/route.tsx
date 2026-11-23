@@ -1,6 +1,6 @@
 import { json, LoaderFunction, type MetaFunction } from "@remix-run/node";
 
-import { useLoaderData } from "@remix-run/react";
+import { useLoaderData, useNavigate } from "@remix-run/react";
 
 import ResultsLayout from "../_common/results-layout";
 import ReactQueryProvider from "~/components/providers/react-query-provider";
@@ -9,6 +9,8 @@ import { handleSearchRequest } from "~/utils/loaders/search-request";
 import { getSupabaseServerClient } from "~/utils/supabase.server";
 import { encodeValues } from "~/utils/helpers";
 import { RequestFilterProps } from "~/components/search/filter-search";
+import { ServicesSwitch, withServicesMode } from "~/features/streaming";
+import { getSearchServices } from "~/features/streaming/index.server";
 
 
 export const loader: LoaderFunction = async ({ request }) => {
@@ -16,6 +18,8 @@ export const loader: LoaderFunction = async ({ request }) => {
 
   const supabase = getSupabaseServerClient(request, headers);
   const { data: { session } } = await supabase.auth.getSession()
+  const { data: { user } } = await supabase.auth.getUser()
+  const services = await getSearchServices(new URL(request.url).searchParams, user?.id ?? null, supabase);
 
   const {
     results,
@@ -23,9 +27,17 @@ export const loader: LoaderFunction = async ({ request }) => {
     searchParams,
     providers,
     sort,
-  } = await handleSearchRequest(request, { includeProviders: true, includeSession: true });
+  } = await handleSearchRequest(request, { includeProviders: true, includeSession: true, services });
 
-  return json({ session, results, decodedFilters, searchParams, providers, sort }, { headers });
+  return json({
+    session,
+    results,
+    decodedFilters,
+    searchParams,
+    providers,
+    sort,
+    services: { mode: services.mode, hasServices: services.hasServices },
+  }, { headers });
 };
 
 export const meta: MetaFunction<typeof loader> = () => {
@@ -36,7 +48,8 @@ export const meta: MetaFunction<typeof loader> = () => {
 };
 
 export default function Index() {
-  const { results, searchParams, decodedFilters, sort } = useLoaderData<typeof loader>();
+  const { results, searchParams, decodedFilters, sort, services } = useLoaderData<typeof loader>();
+  const navigate = useNavigate();
 
   return (
     <ReactQueryProvider>
@@ -46,6 +59,14 @@ export default function Index() {
         title="Results" 
         filters={decodedFilters}  
         sort_by={sort}
+        scope={services.mode}
+        toolbar={
+          <ServicesSwitch
+            mode={services.mode}
+            hasServices={services.hasServices}
+            onChange={(mode) => navigate(`?${withServicesMode(searchParams, mode)}`, { replace: true })}
+          />
+        }
         callback={async (pageParam, sort, filters) => {
           const newParams = new URLSearchParams(searchParams);
 

@@ -10,7 +10,8 @@ import { PersonSummaryForInterface } from "~/interfaces/tmdb/people/summary";
 import { MovieListsInterface } from "~/interfaces/tmdb/movie-lists";
 
 import { TmdbTVSeriesSummaryInterface } from "~/interfaces/tmdb/tv/series/summary";
-import { Link } from "@remix-run/react";
+import { Link, useNavigate, useSearchParams } from "@remix-run/react";
+import { SERVICES_PARAM, ServicesSwitch, withServicesMode, type ServicesMode } from "~/features/streaming";
 
 import { FaChartLine, FaClock, FaDollarSign, FaStar } from "react-icons/fa";
 import { FaChartSimple } from "react-icons/fa6";
@@ -33,9 +34,20 @@ interface FiltersProps {
 interface SearchListViewProps {
   results: ResultsProps;
   decodedFilters: FiltersProps[];   
+  services: { mode: ServicesMode, hasServices: boolean };
 }
 
-export default function SearchListView({ results, decodedFilters }: SearchListViewProps) {
+export default function SearchListView({ results, decodedFilters, services }: SearchListViewProps) {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  // "See all" keeps the filters and the services switch as they are here
+  const resultsLink = (sortBy: string) => {
+    const params = new URLSearchParams({ sort: sortBy, [SERVICES_PARAM]: services.mode });
+    const filters = encodeValues(decodedFilters as RequestFilterProps[]);
+    if (filters) params.set('filters', filters);
+    return `/search/results?${params}`;
+  };
 
   const MovieListCategories = [
     {
@@ -102,11 +114,18 @@ export default function SearchListView({ results, decodedFilters }: SearchListVi
 
   return (
     <Box>
+        <Box px={{ base: 4, md: 8 }} pt={6}>
+          <ServicesSwitch
+            mode={services.mode}
+            hasServices={services.hasServices}
+            onChange={(mode) => navigate(`?${withServicesMode(searchParams, mode)}`, { replace: true })}
+          />
+        </Box>
         <Box as="section" display="grid" gap={4} gridColumn={1} flex="1" p={4} overflow="hidden">
           {
             MovieListCategories.map((list, index) => (
                 <Card.Root key={index } as="section" flex="1" p={4} pt={0} overflow="hidden" bg={list.color}>
-                    <Link to={`/search/results?filters=${encodeValues(decodedFilters as RequestFilterProps[])}&sort=${list.sortBy}`}>
+                    <Link to={resultsLink(list.sortBy)}>
                         <Card.Header _hover={{ cursor: "pointer", textDecoration: "underline" }}>
                             <Card.Title display="flex" alignItems="center" gap={2} fontSize="xl"><Icon as={list.icon} />{list.title}</Card.Title>
                             <Card.Description>{list.description}</Card.Description>

@@ -14,6 +14,7 @@ import { Avatar } from "~/components/ui/avatar"
 import { useColorMode, ColorModeIcon } from "~/components/ui/color-mode"
 import { Session } from '@supabase/supabase-js'
 import SignOutDialog from './signout-dialog'
+import { Link } from '@remix-run/react'
 
 interface HeaderAvatarProps {
   session: Session
@@ -98,6 +99,7 @@ export default function HeaderAvatar({ session }: HeaderAvatarProps) {
 
               <ChakraMenu.Item
                 value="settings"
+                asChild
                 display="flex"
                 alignItems="center"
                 gap="3"
@@ -106,8 +108,10 @@ export default function HeaderAvatar({ session }: HeaderAvatarProps) {
                 _hover={{ bg: "gray.50" }}
                 _dark={{ _hover: { bg: "gray.800" } }}
               >
-                <LuSettings size={16} />
-                <Text fontSize="sm">Settings</Text>
+                <Link to="/settings">
+                  <LuSettings size={16} />
+                  <Text fontSize="sm">Settings</Text>
+                </Link>
               </ChakraMenu.Item>
 
               <ClientOnly fallback={<Skeleton height="40px" />}>

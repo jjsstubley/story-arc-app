@@ -25,6 +25,7 @@ import ArcSidePanel from "~/components/sidepanel/arc-side-panel";
 import MobileNav, { MOBILE_NAV_HEIGHT } from "~/components/layout/mobile-nav";
 import { decodeValues } from "~/utils/helpers";
 import { getPublicCollectionSummaries } from "~/features/collections/index.server";
+import { getStreamingSettings } from "~/features/streaming/index.server";
 
 export const loader: LoaderFunction = async ({ request } : LoaderFunctionArgs) => {
   const headers = new Headers();
@@ -48,13 +49,20 @@ export const loader: LoaderFunction = async ({ request } : LoaderFunctionArgs) =
     console.log('_layout chips', decodedFilters)
   }
 
-  const [ genres, providers, people, regions, languages, popcornWatchlist ] = await Promise.all([
+  const [ genres, providers, people, regions, languages, popcornWatchlist, streaming ] = await Promise.all([
     await getOfficialMovieGenres(),
     await getMovieProviders(),
     await getPopularPeople(),
     await getAvailableRegions(),
     await getAvailableLanguages(),
-    await getPopcornWatchlistWMovies(request)
+    await getPopcornWatchlistWMovies(request),
+    // For the "only my services" switch in the filter panel; optional, so a failure mustn't break the shell
+    session
+      ? getStreamingSettings(session.user.id, supabase).catch((error) => {
+          console.error("Couldn't load streaming settings", error);
+          return null;
+        })
+      : null,
   ]);
 
   const filterOptions = {
@@ -67,6 +75,7 @@ export const loader: LoaderFunction = async ({ request } : LoaderFunctionArgs) =
     collections,
     defaults: decodedFilters,
     watchlists: popcornWatchlist ? [popcornWatchlist] : [],
+    streaming,
   }
 
   return json({ session, filterOptions }, { headers });

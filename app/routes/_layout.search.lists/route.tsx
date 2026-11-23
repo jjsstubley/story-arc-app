@@ -5,6 +5,7 @@ import { useLoaderData } from "@remix-run/react";
 import { getSupabaseServerClient } from "~/utils/supabase.server";
 import { handleSearchLists } from "~/utils/loaders/search-lists";
 import SearchListView from "./view/seach-list-view";
+import { getSearchServices } from "~/features/streaming/index.server";
 
 
 export const loader: LoaderFunction = async ({ request }) => {
@@ -14,14 +15,16 @@ export const loader: LoaderFunction = async ({ request }) => {
 
   const supabase = getSupabaseServerClient(request, headers);
   const { data: { session } } = await supabase.auth.getSession()
+  const { data: { user } } = await supabase.auth.getUser()
+  const services = await getSearchServices(url.searchParams, user?.id ?? null, supabase);
 
   const {
     results,
     decodedFilters,
 
-  } = await handleSearchLists(filters || '');
+  } = await handleSearchLists(filters || '', services.watch);
 
-  return json({ session, results, decodedFilters }, { headers });
+  return json({ session, results, decodedFilters, services: { mode: services.mode, hasServices: services.hasServices } }, { headers });
 };
 
 export const meta: MetaFunction<typeof loader> = () => {
@@ -32,9 +35,8 @@ export const meta: MetaFunction<typeof loader> = () => {
 };
 
 export default function Index() {
-  const { results, decodedFilters } = useLoaderData<typeof loader>();
-  console.log('SearchLists decodedFilters', decodedFilters);
+  const { results, decodedFilters, services } = useLoaderData<typeof loader>();
   return (
-      <SearchListView results={results} decodedFilters={decodedFilters} />
+      <SearchListView results={results} decodedFilters={decodedFilters} services={services} />
   )
 }

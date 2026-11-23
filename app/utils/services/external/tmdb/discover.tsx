@@ -16,7 +16,16 @@ const defaultParams = {
     watch_region: 'AU'
 };
 
-export async function getMoviesByAdvancedFilters({ payload, page, sort=defaultSort, provider }: { payload?: payloadProps[], page: string, sort?: string, provider?: string }) {
+/** Limits results to films streaming on these services in this region */
+interface WatchAvailability {
+    region: string,
+    providerIds: number[],
+}
+
+// Subscription, free and ad-supported: ways to watch without paying per film
+const STREAMING_MONETIZATION_TYPES = 'flatrate|free|ads'
+
+export async function getMoviesByAdvancedFilters({ payload, page, sort=defaultSort, watch }: { payload?: payloadProps[], page: string, sort?: string, watch?: WatchAvailability | null }) {
 
     const params = new URLSearchParams({
         ...defaultParams,
@@ -30,8 +39,11 @@ export async function getMoviesByAdvancedFilters({ payload, page, sort=defaultSo
         })
     }
 
-    if (provider) {
-        params.append('with_watch_providers', provider)
+    // set() replaces any provider or region filter picked by hand
+    if (watch && watch.providerIds.length > 0) {
+        params.set('watch_region', watch.region)
+        params.set('with_watch_providers', watch.providerIds.join('|'))
+        params.set('with_watch_monetization_types', STREAMING_MONETIZATION_TYPES)
     }
       
     const url = `${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/movie?${params.toString()}`;

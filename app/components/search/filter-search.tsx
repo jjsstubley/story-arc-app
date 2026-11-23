@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import {  Box, Button, Input } from "@chakra-ui/react";
-import { Form, useLocation, useNavigate } from "@remix-run/react";
+import { Form, useLocation, useNavigate, useSearchParams } from "@remix-run/react";
 
 import GenreCommandEngine from "./CommandEngines/genre";
 import KeywordCommandEngine from "./CommandEngines/keyword";
@@ -24,6 +24,20 @@ import { PresetCards } from "./preset-cards";
 import RuntimeSlider from "./sliders/runtime";
 import { PersonSummaryForInterface } from "~/interfaces/tmdb/people/summary";
 import { encodeValues } from "~/utils/helpers";
+import {
+    SERVICES_PARAM,
+    ServicesSwitch,
+    hasServices,
+    parseServicesMode,
+    resolveServicesMode,
+    useStreamingSettings,
+    withServicesMode,
+    type ServicesMode,
+    type StreamingSettings,
+} from "~/features/streaming";
+
+// Pages whose results follow the "only my services" switch
+const SERVICES_PATHS = ['/search/results', '/search/lists'];
 
 interface FilterOptionsProps {
     genres: GenreInterface[], 
@@ -33,6 +47,8 @@ interface FilterOptionsProps {
     languages: LanguagesInterface[]
     defaults?: RequestFilterProps[]
     sort_by?: string
+    /** The user's saved services; null or absent when signed out */
+    streaming?: StreamingSettings | null
 }
 
 export interface RequestFilterProps {
@@ -43,10 +59,30 @@ export interface RequestFilterProps {
     disabled?: boolean
   }
 
-const FilterSearch = ({genres, providers, people, regions, languages, defaults, sort_by} : FilterOptionsProps) => {
-    console.log('FilterSearch defaults', defaults);
+const FilterSearch = ({genres, providers, people, regions, languages, defaults, sort_by, streaming} : FilterOptionsProps) => {
     const location = useLocation()
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+
+    // The shared cache picks up changes made on the settings page
+    const { data: streamingSettings } = useStreamingSettings({ initialData: streaming ?? undefined, enabled: Boolean(streaming) });
+    const canUseServices = hasServices(streamingSettings);
+    // On search pages the URL holds the switch (as the server read it); elsewhere it's a choice for the next search
+    const onSearchPage = SERVICES_PATHS.includes(location.pathname);
+    const [servicesChoice, setServicesChoice] = useState<ServicesMode | null>(null);
+    const servicesMode =
+      parseServicesMode(searchParams.get(SERVICES_PARAM)) ??
+      (onSearchPage ? null : servicesChoice) ??
+      resolveServicesMode(null, streamingSettings ?? null);
+    const usingServices = canUseServices && servicesMode === 'mine';
+
+    const changeServicesMode = (mode: ServicesMode) => {
+      if (onSearchPage) {
+        navigate(`${location.pathname}?${withServicesMode(location.search, mode)}`, { replace: true });
+      } else {
+        setServicesChoice(mode);
+      }
+    };
     const [isHydrated, setIsHydrated] = useState<boolean>(false);
     const [filters, setFilters] = useState<RequestFilterProps[]>(defaults || []);
   
@@ -200,7 +236,11 @@ const FilterSearch = ({genres, providers, people, regions, languages, defaults, 
       <Box mb={8}>
           <RuntimeSlider onValueChange={(e) => updateSliderFilter('runtime', e)} defaults={defaults?.filter((i) => i.type.includes('runtime'))}/>
       </Box>
-      <ProviderCommandEngine providers={providers} onSelect={(i) => updateFilters(i) } defaults={getDefault( 'with_watch_providers')?.name}/>
+      <ServicesSwitch mode={servicesMode} hasServices={canUseServices} onChange={changeServicesMode} />
+      {/* Your services replace any providers picked here, so hide the picker while they apply */}
+      {!usingServices && (
+        <ProviderCommandEngine providers={providers} onSelect={(i) => updateFilters(i) } defaults={getDefault( 'with_watch_providers')?.name}/>
+      )}
       <CountryCommandEngine countries={regions} onSelect={(i) => updateFilters(i) } defaults={getDefault('with_origin_country')?.name}/>
       <LanguageCommandEngine languages={languages} onSelect={(i) => updateFilters(i) } defaults={getDefault('with_original_language')?.name}/>
       <SortMenu value={sort} label='Sort by' onChange={(val) => setSort(val[0])}/>
@@ -212,6 +252,7 @@ const FilterSearch = ({genres, providers, people, regions, languages, defaults, 
           >
               <Input type="hidden" name="sort" value={sort} />
               <Input type="hidden" name="filters" value={encodeValues(filters)} />
+              {canUseServices && <Input type="hidden" name={SERVICES_PARAM} value={servicesMode} />}
               <Button type="submit" width="100%">Search</Button>
           </Form>
       </Box>

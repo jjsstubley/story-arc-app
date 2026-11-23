@@ -8,6 +8,7 @@ import { GenreInterface } from "~/interfaces/tmdb/genre";
 import { FullProviderInterface } from "~/interfaces/tmdb/provider";
 import { PersonSummaryForInterface } from "~/interfaces/tmdb/people/summary";
 import { WatchlistInterface } from "~/interfaces/watchlist";
+import type { StreamingSettings } from "~/features/streaming";
 import DiscoverNavSection from "./sections/discover-nav-section";
 import LibraryNavSection from "./sections/library-nav-section";
 import SearchNavSection from "./sections/search-nav-section";
@@ -29,6 +30,8 @@ export interface FilterOptionsProps {
   sort_by?: string
   collections?: { id: string, name: string }[]
   watchlists?: WatchlistInterface[]
+  /** The user's saved services; null when signed out */
+  streaming?: StreamingSettings | null
 }
 
 export interface NavSection {
@@ -79,7 +82,7 @@ export function getNavSections(filters: FilterOptionsProps, session: Session | n
         default: "green.900/30",
         hover: "green.900/80",
       },
-      content: <SearchNavSection genres={filters.genres} providers={filters.providers} people={filters.people} regions={filters.regions} languages={filters.languages} defaults={filters.defaults} sort_by={filters.sort_by} />
+      content: <SearchNavSection genres={filters.genres} providers={filters.providers} people={filters.people} regions={filters.regions} languages={filters.languages} defaults={filters.defaults} sort_by={filters.sort_by} streaming={filters.streaming} />
     },
   ];
 }

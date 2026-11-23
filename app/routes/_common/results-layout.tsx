@@ -4,7 +4,7 @@ import { MovieListsInterface } from "~/interfaces/tmdb/movie-lists";
 import MoviePoster from "~/components/movie/previews/poster";
 import { useInfiniteQuery} from '@tanstack/react-query';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { TmdbMovieSummaryInterface } from "~/interfaces/tmdb/movie/summary";
 import { useLocation } from "@remix-run/react";
 import { RequestFilterProps } from "~/components/search/filter-search";
@@ -65,6 +65,10 @@ interface ResultsLayoutProps {
   eyebrow?: string;
   filters?: RequestFilterProps[],
   sort_by: string;
+  /** Anything else that changes the results (e.g. the "only my services" switch); part of the cache key */
+  scope?: string;
+  /** Controls shown above the results, below the header */
+  toolbar?: ReactNode;
   callback: (pageParam: number, sort: string, filters?: RequestFilterProps[]) => Promise<{
     results: TmdbMovieSummaryInterface[];
     page: number;
@@ -73,7 +77,7 @@ interface ResultsLayoutProps {
 }
 
 
-export default function ResultsLayout({ payload, title, eyebrow, callback, filters, sort_by }: ResultsLayoutProps) {
+export default function ResultsLayout({ payload, title, eyebrow, callback, filters, sort_by, scope, toolbar }: ResultsLayoutProps) {
   const parentRef = useRef(null);
   const [scrolled, setScrolled] = useState(false);
   const [sort, setSort] = useState(sort_by);
@@ -103,7 +107,7 @@ export default function ResultsLayout({ payload, title, eyebrow, callback, filte
     // error,
     isLoading,
   } = useInfiniteQuery({
-    queryKey: ['results', 'page', 'total_pages', sort, filters],
+    queryKey: ['results', 'page', 'total_pages', sort, filters, scope],
     initialPageParam: 1,
     initialData: {
       pageParams: [1],
@@ -214,6 +218,7 @@ export default function ResultsLayout({ payload, title, eyebrow, callback, filte
               compact={scrolled}
             />
             <Box as="section" flex="1" overflow="hidden" >
+              {toolbar && <Box px={4} mb={4}>{toolbar}</Box>}
               <ActiveFiltersDisplay filters={filters} />
               {
                 !isLoading && movies.length === 0 && (
