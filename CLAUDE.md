@@ -113,6 +113,11 @@ export const action = route;
   on the structured profile), not raw vector distance, which bunches up because story cards share a template. The story vocabulary is `supabase/functions/_shared/film-vocabulary.ts`, read by the
   app via `~/features/films`; changing a list means bumping `VOCAB_VERSION` and requeueing. `ending_type` and
   `character_arc` are spoilers: match on them, never show them (`logline` is safe to show).
+- **Discover:** `~/features/discover` owns the Discover nav section (an "Explore with filters" card, an "AI discovery"
+  card marked premium, and genre cards) and the dialog they open (`useDiscover().open("filters" | "ai")`; a dialog on
+  desktop, a bottom sheet on phones). Filter searches land on `/search/results`; build links with `resultsPath` /
+  `genreResultsPath`. A genre is just a filter: `/genres/:genre` redirects to its results. AI discovery is premium in the
+  UI only; there's no entitlement system yet. Global search (`/search/overview`) is separate; don't fold it in.
 - **Watchlists:** the client addresses lists as `"default"`, `"popcorn"` or a uuid (`watchlistRef(list)`).
   The server resolves `"default"` (creating it on first use); `"popcorn"` is a cookie, so its routes use
   `publicApiRoute` and work signed out. Add or remove movies with `useSetWatchlistMembership`, which refreshes
@@ -164,7 +169,7 @@ export const action = route;
 ## Not yet migrated (known gaps)
 
 - Pages don't have `ErrorBoundary` exports yet. Loaders still return `json({ error })` instead of throwing.
-- `_layout.genres.$genre`, `_layout.tags.$tag` and `_layout.search.results` wrap themselves in their own
+- `_layout.tags.$tag` and `_layout.search.results` wrap themselves in their own
   `ReactQueryProvider`, because `_common/results-layout.tsx` uses a query key without the route identity.
   Fix the key before removing those providers.
 - `components/user-actions/watchlist/watched-actions-modal.tsx` composes ratings, favourites and reviews.

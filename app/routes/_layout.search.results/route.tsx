@@ -11,6 +11,7 @@ import { encodeValues } from "~/utils/helpers";
 import { RequestFilterProps } from "~/components/search/filter-search";
 import { ServicesSwitch, withServicesMode } from "~/features/streaming";
 import { getSearchServices } from "~/features/streaming/index.server";
+import { describeResults } from "~/features/discover";
 
 
 export const loader: LoaderFunction = async ({ request }) => {
@@ -40,9 +41,10 @@ export const loader: LoaderFunction = async ({ request }) => {
   }, { headers });
 };
 
-export const meta: MetaFunction<typeof loader> = () => {
+export const meta: MetaFunction<typeof loader> = ({ data }) => {
+  const { title } = describeResults(data?.decodedFilters);
   return [
-    { title: "Story Arc | Search | Results" },
+    { title: `Story Arc | ${title}` },
     { name: "description", content: "Query-based film search engine" },
   ];
 };
@@ -50,13 +52,14 @@ export const meta: MetaFunction<typeof loader> = () => {
 export default function Index() {
   const { results, searchParams, decodedFilters, sort, services } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
+  const { eyebrow, title } = describeResults(decodedFilters);
 
   return (
     <ReactQueryProvider>
       <ResultsLayout 
         payload={results} 
-        eyebrow="Browse"
-        title="Results" 
+        eyebrow={eyebrow}
+        title={title}
         filters={decodedFilters}  
         sort_by={sort}
         scope={services.mode}

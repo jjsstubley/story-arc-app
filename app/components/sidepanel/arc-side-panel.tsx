@@ -9,7 +9,7 @@ const ArcSidePanel = ({filters, session} : {filters: FilterOptionsProps, session
   return (
     <Box as="nav" w="25%" minWidth="300px" height="calc(100vh - 100px)" overflow="hidden" display={{ base: "none", md: "flex" }} flexDirection="column">
       <Box flex="1"  overflow="hidden" display="flex" flexDirection="column">
-        <Accordion.Root defaultValue={["search"]} spaceY={2} height="100%" >
+        <Accordion.Root defaultValue={["discover"]} spaceY={2} height="100%" >
             {sections.map((section) => (
                 <Accordion.Item key={section.value} value={section.value}  bgColor="bg.muted" rounded="lg"  w="full">
                     <Accordion.ItemTrigger p={0} >

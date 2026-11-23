@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { LuHouse } from "react-icons/lu";
 import { getNavSections, type FilterOptionsProps } from "~/components/sidepanel/nav-sections";
 import { InsideModal } from "~/shared/ui/portal-context";
+import { useDiscover } from "~/features/discover";
 
 /** Height of the bar, excluding the device's safe-area inset. Pages pad their bottom by this much on mobile. */
 export const MOBILE_NAV_HEIGHT = "64px";
@@ -28,10 +29,15 @@ export default function MobileNav({ filters, session }: { filters: FilterOptions
   const sections = getNavSections(filters, session);
   const active = sections.find((section) => section.value === openSection);
 
-  // Close the sheet once a link inside it has navigated
+  const { mode: discoverMode } = useDiscover();
+
+  // Close the sheet once a link inside it has navigated, or a Discover dialog opens over it
   useEffect(() => {
     setOpenSection(null);
   }, [location.key]);
+  useEffect(() => {
+    if (discoverMode) setOpenSection(null);
+  }, [discoverMode]);
 
   return (
     <>

@@ -1,6 +1,6 @@
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useState } from "react";
 import {  Box, Button, Input } from "@chakra-ui/react";
-import { Form, useLocation, useNavigate, useSearchParams } from "@remix-run/react";
+import { Form, useSearchParams } from "@remix-run/react";
 
 import GenreCommandEngine from "./CommandEngines/genre";
 import KeywordCommandEngine from "./CommandEngines/keyword";
@@ -31,13 +31,9 @@ import {
     parseServicesMode,
     resolveServicesMode,
     useStreamingSettings,
-    withServicesMode,
     type ServicesMode,
     type StreamingSettings,
 } from "~/features/streaming";
-
-// Pages whose results follow the "only my services" switch
-const SERVICES_PATHS = ['/search/results', '/search/lists'];
 
 interface FilterOptionsProps {
     genres: GenreInterface[], 
@@ -60,36 +56,23 @@ export interface RequestFilterProps {
   }
 
 const FilterSearch = ({genres, providers, people, regions, languages, defaults, sort_by, streaming} : FilterOptionsProps) => {
-    const location = useLocation()
-    const navigate = useNavigate();
     const [searchParams] = useSearchParams();
 
     // The shared cache picks up changes made on the settings page
     const { data: streamingSettings } = useStreamingSettings({ initialData: streaming ?? undefined, enabled: Boolean(streaming) });
     const canUseServices = hasServices(streamingSettings);
-    // On search pages the URL holds the switch (as the server read it); elsewhere it's a choice for the next search
-    const onSearchPage = SERVICES_PATHS.includes(location.pathname);
+    // Everything here applies on Search. Starts from the current search's switch (as the server read it), if any.
     const [servicesChoice, setServicesChoice] = useState<ServicesMode | null>(null);
     const servicesMode =
+      servicesChoice ??
       parseServicesMode(searchParams.get(SERVICES_PARAM)) ??
-      (onSearchPage ? null : servicesChoice) ??
       resolveServicesMode(null, streamingSettings ?? null);
     const usingServices = canUseServices && servicesMode === 'mine';
 
-    const changeServicesMode = (mode: ServicesMode) => {
-      if (onSearchPage) {
-        navigate(`${location.pathname}?${withServicesMode(location.search, mode)}`, { replace: true });
-      } else {
-        setServicesChoice(mode);
-      }
-    };
-    const [isHydrated, setIsHydrated] = useState<boolean>(false);
+    // Starts from the current search's filters (the layout decodes them from the URL)
     const [filters, setFilters] = useState<RequestFilterProps[]>(defaults || []);
-  
     const [sort, setSort] = useState(sort_by || "popularity.desc");
-    const defaultsRef = useRef<string>('');
-    const sortByRef = useRef<string>('');
-  
+
   
     function getDefault(key: string) {
       const defaultFilter = defaults?.find((i) => i.key === key);
@@ -142,61 +125,6 @@ const FilterSearch = ({genres, providers, people, regions, languages, defaults, 
       });
     };
 
-  
-  
-    const triggerSearchUpdate = useCallback(() => { 
-      const newParams = new URLSearchParams(location.search);
-  
-      const serializedFilters = encodeValues(filters) 
-  
-      newParams.set("page", '1');
-      newParams.set("sort", sort.toString());
-      if (serializedFilters) {
-        newParams.set('filters', serializedFilters)
-      } else {
-        newParams.delete("filters"); // ✅ Remove the param if no filters
-      }
-  
-      navigate(`${location.pathname}?${newParams.toString()}`, { replace: true });
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }, [filters, sort, location.search, location.pathname, navigate]);
-  
-    // Sync state with URL parameters on initial mount only (URL → state)
-    // After hydration, local state is the source of truth and updates URL via triggerSearchUpdate
-    useEffect(() => {
-        const defaultsString = JSON.stringify(defaults || []);
-        if (defaultsString !== defaultsRef.current) {
-            defaultsRef.current = defaultsString;
-            // Only sync from defaults on initial mount (before hydration)
-            // After hydration, local state controls the URL updates
-            if (!isHydrated) {
-                if (defaults) {
-                    setFilters(defaults);
-                } else {
-                    setFilters([]);
-                }
-            }
-            // If already hydrated, just update the ref to track latest defaults
-            // but don't overwrite state to prevent resetting filters
-        }
-    }, [defaults, isHydrated]);
-
-    useEffect(() => {
-        if (sort_by && sort_by !== sortByRef.current) {
-            sortByRef.current = sort_by;
-            setSort(sort_by);
-        }
-    }, [sort_by]);
-
-    // Update URL when filters or sort change (state → URL)
-    useEffect(() => {
-        if (isHydrated && (location.pathname === '/search/results' || location.pathname.includes('/genres/') || location.pathname.includes('/search/lists'))) {
-            triggerSearchUpdate()
-        } else {
-            setIsHydrated(true);
-        }
-    }, [isHydrated, location.pathname, triggerSearchUpdate]);
-    
   return (
     <Box display="flex" flexDirection="column" gap={4}>
       <GenreCommandEngine 
@@ -236,7 +164,7 @@ const FilterSearch = ({genres, providers, people, regions, languages, defaults, 
       <Box mb={8}>
           <RuntimeSlider onValueChange={(e) => updateSliderFilter('runtime', e)} defaults={defaults?.filter((i) => i.type.includes('runtime'))}/>
       </Box>
-      <ServicesSwitch mode={servicesMode} hasServices={canUseServices} onChange={changeServicesMode} />
+      <ServicesSwitch mode={servicesMode} hasServices={canUseServices} onChange={setServicesChoice} />
       {/* Your services replace any providers picked here, so hide the picker while they apply */}
       {!usingServices && (
         <ProviderCommandEngine providers={providers} onSelect={(i) => updateFilters(i) } defaults={getDefault( 'with_watch_providers')?.name}/>
@@ -248,12 +176,12 @@ const FilterSearch = ({genres, providers, people, regions, languages, defaults, 
       <Box mt={8}>
           <Form
           method="get"
-          action="/search/lists"
+          action="/search/results"
           >
               <Input type="hidden" name="sort" value={sort} />
-              <Input type="hidden" name="filters" value={encodeValues(filters)} />
+              <Input type="hidden" name="filters" value={encodeValues(filters) ?? ""} />
               {canUseServices && <Input type="hidden" name={SERVICES_PARAM} value={servicesMode} />}
-              <Button type="submit" width="100%">Search</Button>
+              <Button type="submit" width="100%" colorPalette="orange">Show films</Button>
           </Form>
       </Box>
     </Box>

@@ -6,7 +6,6 @@ import { json, Outlet, useLoaderData, useLocation } from "@remix-run/react";
 import { getOfficialMovieGenres } from "~/utils/services/external/tmdb/genres";
 import { getSupabaseServerClient } from "~/utils/supabase.server";
 
-// import SidePanel from "../_common/side-panel";
 import { getMovieProviders } from "~/utils/services/external/tmdb/watch-providers";
 import { getPopularPeople } from "~/utils/services/external/tmdb/people";
 import { getAvailableLanguages, getAvailableRegions } from "~/utils/services/external/tmdb/configuration";
@@ -24,7 +23,9 @@ import { Panel, PanelGroup } from "react-resizable-panels";
 import ArcSidePanel from "~/components/sidepanel/arc-side-panel";
 import MobileNav, { MOBILE_NAV_HEIGHT } from "~/components/layout/mobile-nav";
 import { decodeValues } from "~/utils/helpers";
-import { getPublicCollectionSummaries } from "~/features/collections/index.server";
+import { getGenreCards } from "~/features/discover/index.server";
+import { DiscoverProvider } from "~/features/discover";
+import DiscoverDialogs from "./discover-dialogs";
 import { getStreamingSettings } from "~/features/streaming/index.server";
 
 export const loader: LoaderFunction = async ({ request } : LoaderFunctionArgs) => {
@@ -38,9 +39,6 @@ export const loader: LoaderFunction = async ({ request } : LoaderFunctionArgs) =
   const { data: { session } } = await supabase.auth.getSession()
 
   console.log('_layout session', session)
-
-  // Curated collections for the Discover section
-  const collections = await getPublicCollectionSummaries(supabase);
 
   let decodedFilters
 
@@ -65,14 +63,20 @@ export const loader: LoaderFunction = async ({ request } : LoaderFunctionArgs) =
       : null,
   ]);
 
+  // Backdrops are decoration; without them the genre cards still work
+  const genreCards = await getGenreCards(genres.genres, supabase).catch((error) => {
+    console.error("Couldn't load genre backdrops", error);
+    return genres.genres.map((genre: { id: number; name: string }) => ({ id: genre.id, name: genre.name, backdropPath: null }));
+  });
+
   const filterOptions = {
     genres: genres.genres,
+    genreCards,
     providers: providers.results,
     people: people.results,
     regions: regions,
     languages: languages,
     sort_by: sort,
-    collections,
     defaults: decodedFilters,
     watchlists: popcornWatchlist ? [popcornWatchlist] : [],
     streaming,
@@ -99,6 +103,7 @@ export default function Layout() {
     <Container>
       <WatchlistProvider> 
           <MediaPanelProvider> 
+          <DiscoverProvider>
             <Flex direction="column" minH="100vh" gap={4} pb={{ base: `calc(${MOBILE_NAV_HEIGHT} + env(safe-area-inset-bottom) + 16px)`, md: 0 }}>
                 <Box as="header" pt={4} display="flex" gap={{ base: 2, md: 4 }} alignItems="center">
                     <Box w={{ base: "auto", md: "25%" }} flexShrink={0} alignItems="center">
@@ -128,6 +133,8 @@ export default function Layout() {
                 </PanelGroup>
                 <MobileNav filters={filterOptions} session={session} />
             </Flex>
+            <DiscoverDialogs filters={filterOptions} />
+          </DiscoverProvider>
           </MediaPanelProvider> 
       </WatchlistProvider>
     </Container>
