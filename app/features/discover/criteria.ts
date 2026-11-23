@@ -1,3 +1,4 @@
+import { namePeriod } from "./periods";
 import type { DiscoverFilter } from "./types";
 
 /** One removable chip describing part of a search */
@@ -66,7 +67,8 @@ function bound(filters: DiscoverFilter[], suffix: ".gte" | ".lte"): number | nul
 function yearBound(filters: DiscoverFilter[], suffix: ".gte" | ".lte"): number | null {
   const filter = filters.find((f) => f.key.endsWith(suffix));
   if (!filter) return null;
-  const year = new Date(String(filter.value)).getFullYear();
+  // Read "YYYY-MM-DD" as text: as a Date it's midnight UTC, which is the previous year west of UTC
+  const year = parseInt(String(filter.value).slice(0, 4), 10);
   return Number.isNaN(year) ? null : year;
 }
 
@@ -84,6 +86,9 @@ export function describeRange(type: RangeType, filters: DiscoverFilter[]): strin
     const from = yearBound(filters, ".gte");
     const to = yearBound(filters, ".lte");
     if (from === null && to === null) return null;
+    // An era or recent window by name; the slider's own ranges fall through to years
+    const named = namePeriod(from, to);
+    if (named) return named;
     if (from !== null && from % 10 === 0 && (to === from + 9 || (to === null && from === currentDecade()))) return `${from}s`;
     if (from !== null && to !== null) return from === to ? String(from) : `${from}–${to}`;
     if (from !== null) return `${from} onwards`;

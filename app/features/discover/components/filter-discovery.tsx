@@ -22,13 +22,14 @@ import { formatReadableNumber } from "~/utils/helpers";
 import { currentDecade, rangeFilters, withKeyFilter, withRange, type RangeType } from "../criteria";
 import { DEFAULT_SORT, RESULTS_PATH, encodeFilters, resultsPath } from "../links";
 import { useFilmCount, useTrendingPicks } from "../queries";
+import { ERAS, periodFilters, recentPeriods, yearsLabel } from "../periods";
 import { CURATED_KEYWORDS, POPULAR_STUDIOS, TOP_COUNTRY_CODES, TOP_LANGUAGE_CODES, pickInOrder } from "../suggestions";
 import type { DiscoverFilter, FilterOptions, ListItem } from "../types";
 import CriteriaChips from "./criteria-chips";
 import { SheetBody, SheetFooter } from "./discover-sheet";
 import GenreChips, { genreIds } from "./genre-chips";
 import ListPicker from "./list-picker";
-import PresetRange, { type RangePreset } from "./preset-range";
+import PresetRange, { type PresetGroup, type RangePreset } from "./preset-range";
 
 type SectionId =
   | "period" | "rating" | "watch"
@@ -64,19 +65,23 @@ function withoutSection(id: SectionId, filters: DiscoverFilter[]): DiscoverFilte
   return filters.filter((filter) => !keys.includes(filter.key) && !(types as string[]).includes(filter.type));
 }
 
-function decadePresets(): RangePreset[] {
+/** Release period pills: recent windows, film eras, then decades */
+function periodGroups(): PresetGroup[] {
   const latest = currentDecade();
   const decades = Array.from({ length: 7 }, (_, i) => latest - i * 10);
-  const presets = decades.map((decade) => ({
-    label: `${decade}s`,
-    filters: [
-      { type: "releaseYear", key: "primary_release_date.gte", value: `${decade}-01-01` },
-      // The current decade runs to today
-      ...(decade === latest ? [] : [{ type: "releaseYear", key: "primary_release_date.lte", value: `${decade + 9}-12-31` }]),
-    ],
-  }));
   const oldest = decades[decades.length - 1];
-  return [...presets, { label: `Before ${oldest}`, filters: [{ type: "releaseYear", key: "primary_release_date.lte", value: `${oldest - 1}-12-31` }] }];
+  return [
+    { label: "Recent", presets: recentPeriods().map((period) => ({ label: period.name, filters: periodFilters(period) })) },
+    { label: "Eras", presets: ERAS.map((era) => ({ label: era.name, hint: yearsLabel(era), filters: periodFilters(era) })) },
+    {
+      label: "Decades",
+      presets: [
+        // The current decade runs to today
+        ...decades.map((decade) => ({ label: `${decade}s`, filters: periodFilters({ from: decade, to: decade === latest ? null : decade + 9 }) })),
+        { label: `Before ${oldest}`, filters: periodFilters({ from: null, to: oldest - 1 }) },
+      ],
+    },
+  ];
 }
 
 const RATING_PRESETS: RangePreset[] = [6, 7, 8].map((min) => ({
@@ -208,7 +213,7 @@ export default function FilterDiscovery({ options, initialFilters, initialSort }
         return (
           <PresetRange
             key={`period-${revision}`}
-            presets={decadePresets()}
+            presets={periodGroups()}
             current={rangeFilters(filters, "releaseYear")}
             onChange={setRangeOf("releaseYear")}
             custom={<ReleaseYearSlider onValueChange={setRangeOf("releaseYear")} defaults={rangeFilters(filters, "releaseYear")} />}
