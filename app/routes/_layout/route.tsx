@@ -133,7 +133,7 @@ export default function Layout() {
                 </PanelGroup>
                 <MobileNav filters={filterOptions} session={session} />
             </Flex>
-            <DiscoverDialogs filters={filterOptions} />
+            <DiscoverDialogs filters={filterOptions} signedIn={Boolean(session)} />
           </DiscoverProvider>
           </MediaPanelProvider> 
       </WatchlistProvider>

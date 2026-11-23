@@ -7,10 +7,10 @@ import { WiStars } from "react-icons/wi";
 const MovieSearchItem = ({ item }: { item: MovieSuggestionInterface}) => {
   
   return (
-    <GridItem p="4" rounded="md" borderColor="gray.100" display="flex" gap={8} bg="gray.900" mb={8}>
-        <Box width="250px">{ item.tmdbData && (<MoviePoster item={item.tmdbData} /> )}</Box>
-        <Box flex="1">
-            <Heading as="h3" lineHeight={1} letterSpacing="0.225rem" size="4xl" fontFamily="'Epilogue', sans-serif" fontWeight={400}>{item.title}</Heading>
+    <GridItem p="4" rounded="md" borderColor="gray.100" display="flex" flexDirection={{ base: "column", sm: "row" }} gap={{ base: 4, md: 8 }} bg="gray.900" mb={{ base: 4, md: 8 }}>
+        <Box width={{ base: "160px", sm: "200px", md: "250px" }} flexShrink={0}>{ item.tmdbData && (<MoviePoster item={item.tmdbData} /> )}</Box>
+        <Box flex="1" minW={0}>
+            <Heading as="h3" lineHeight={1} letterSpacing={{ base: "0.1rem", md: "0.225rem" }} fontSize={{ base: "2xl", md: "4xl" }} fontFamily="'Epilogue', sans-serif" fontWeight={400}>{item.title}</Heading>
             { item.because_you_liked && (
               <Text mt={3} fontSize="sm" color="orange.300">
                 Because you liked <Text as="em">{item.because_you_liked}</Text>

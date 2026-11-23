@@ -1,6 +1,8 @@
 import { ActionFunction, json } from "@remix-run/node"
 import { streamSuggestions } from "~/utils/services/ai/"
 import { getSupabaseServerClient } from "~/utils/supabase.server";
+import { requireEntitlement } from "~/features/entitlements/index.server";
+import { isAppError } from "~/shared/errors";
 
 function parseExcludeTitles(value: FormDataEntryValue | null): string[] {
   if (typeof value !== "string" || !value) return [];
@@ -45,6 +47,9 @@ export const action: ActionFunction = async ({ request }) => {
       // Continue without user context - will still work but won't cache
     }
 
+    // Premium capability; allowed for everyone until plans exist
+    await requireEntitlement(user?.id ?? null, "ai-discovery", supabase);
+
     const stream = streamSuggestions(
       {
         query: query.trim(),
@@ -59,6 +64,9 @@ export const action: ActionFunction = async ({ request }) => {
 
     return new Response(stream, { headers });
   } catch (error) {
+    if (isAppError(error) && error.isUserFacing) {
+      return json({ error: { code: error.code, message: error.message } }, { status: error.status });
+    }
     console.error("API suggestions error:", error);
     const errorMessage = error instanceof Error
       ? error.message

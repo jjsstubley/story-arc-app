@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { IoSparklesOutline } from "react-icons/io5";
 import { LuSlidersHorizontal } from "react-icons/lu";
 import { useDiscover } from "../context";
-import PremiumBadge from "./premium-badge";
+import { PremiumBadge } from "~/features/entitlements";
 
 /** The two ways into a search: filters, or describing a film to the AI */
 export default function DiscoverEntryCards() {

@@ -1,13 +1,15 @@
-import { Button, Flex, Input } from "@chakra-ui/react";
-import { useState } from "react";
-import { DiscoverSheet, FilterDiscovery, PremiumBadge, SheetBody, useDiscover } from "~/features/discover";
-import SuggestionsResults from "~/components/search/suggestions/results";
+import { useLocation, useSearchParams } from "@remix-run/react";
+import { AI_PATH, AiPrompt, DiscoverSheet, FilterDiscovery, SheetBody, readAiSearch, useDiscover } from "~/features/discover";
+import { PremiumBadge } from "~/features/entitlements";
 import type { FilterOptionsProps } from "~/components/sidepanel/nav-sections";
-import { useSuggestionStream } from "~/hooks/use-suggestion-stream";
 
-/** The Discover dialogs, opened from the Discover nav cards */
-export default function DiscoverDialogs({ filters }: { filters: FilterOptionsProps }) {
+/** The Discover dialogs, opened from the Discover nav cards and from results pages */
+export default function DiscoverDialogs({ filters, signedIn }: { filters: FilterOptionsProps; signedIn: boolean }) {
   const { mode, close } = useDiscover();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  // From the AI page, start from the current description so it can be reworded
+  const currentQuery = location.pathname === AI_PATH ? readAiSearch(searchParams).query : "";
 
   return (
     <>
@@ -16,40 +18,9 @@ export default function DiscoverDialogs({ filters }: { filters: FilterOptionsPro
       </DiscoverSheet>
       <DiscoverSheet open={mode === "ai"} onClose={close} title="AI discovery" badge={<PremiumBadge />}>
         <SheetBody>
-          <AiDiscovery />
+          <AiPrompt initialQuery={currentQuery} signedIn={signedIn} />
         </SheetBody>
       </DiscoverSheet>
     </>
-  );
-}
-
-/** Describe a film, get streamed recommendations shaped by the user's taste profile */
-function AiDiscovery() {
-  const stream = useSuggestionStream();
-  const [query, setQuery] = useState("");
-  const isStreaming = stream.state.status === "streaming";
-  const canSearch = query.trim().length > 0 && !isStreaming;
-
-  const search = () => {
-    if (canSearch) stream.start(query.trim());
-  };
-
-  return (
-    <Flex direction="column" gap={6}>
-      <Flex gap={2} direction={{ base: "column", sm: "row" }}>
-        <Input
-          name="query"
-          colorPalette="orange"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && search()}
-          placeholder="A slow-burn thriller set somewhere cold…"
-        />
-        <Button colorPalette="orange" onClick={search} disabled={!canSearch} loading={isStreaming}>
-          Recommend
-        </Button>
-      </Flex>
-      {stream.state.status !== "idle" && <SuggestionsResults stream={stream} />}
-    </Flex>
   );
 }

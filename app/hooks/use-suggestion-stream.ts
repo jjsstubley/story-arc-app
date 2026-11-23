@@ -96,7 +96,9 @@ export function useSuggestionStream() {
 
         if (!response.ok || !response.body) {
           const body = await response.json().catch(() => null);
-          throw new Error(body?.error || "Failed to fetch AI suggestions");
+          // `{ error: "message" }` from this route, or the `{ error: { code, message } }` envelope
+          const message = typeof body?.error === "string" ? body.error : body?.error?.message;
+          throw new Error(message || "Failed to fetch AI suggestions");
         }
 
         const reader = response.body.getReader();

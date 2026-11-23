@@ -118,8 +118,12 @@ export const action = route;
   desktop, a bottom sheet on phones). The filter dialog (`FilterDiscovery`) edits a draft and applies it on "Show N films"
   (count from `api.discover.count`); results pages show the criteria as removable chips (`CriteriaBar`) and reopen the
   dialog to refine. Filter searches land on `/search/results`; build links with `resultsPath` / `genreResultsPath`.
-  Chip labels and single-item removal live in `criteria.ts`. A genre is just a filter: `/genres/:genre` redirects to its results. AI discovery is premium in the
-  UI only; there's no entitlement system yet. Global search (`/search/overview`) is separate; don't fold it in.
+  Chip labels and single-item removal live in `criteria.ts`. A genre is just a filter: `/genres/:genre` redirects to its results.
+  AI discovery: the dialog's prompt opens `/discover/ai?q=…&r=…` (each `r` is a refinement, composed into one query for
+  the existing `/api/suggestions` stream, which already applies the taste profile); the page streams from the client. Global search (`/search/overview`) is separate; don't fold it in.
+- **Entitlements:** `~/features/entitlements` decides who can use premium capabilities (`useEntitlement("ai-discovery")`
+  on the client, `requireEntitlement` on the server; `PremiumBadge` labels them). There are no plans or payments yet, so
+  `resolveEntitlement` allows everything. Add plan checks there, never inside a feature, and don't build billing without asking.
 - **Watchlists:** the client addresses lists as `"default"`, `"popcorn"` or a uuid (`watchlistRef(list)`).
   The server resolves `"default"` (creating it on first use); `"popcorn"` is a cookie, so its routes use
   `publicApiRoute` and work signed out. Add or remove movies with `useSetWatchlistMembership`, which refreshes
