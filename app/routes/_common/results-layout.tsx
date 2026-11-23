@@ -79,7 +79,6 @@ interface ResultsLayoutProps {
 
 export default function ResultsLayout({ payload, title, eyebrow, callback, filters, sort_by, scope, toolbar }: ResultsLayoutProps) {
   const parentRef = useRef(null);
-  const [scrolled, setScrolled] = useState(false);
   const [sort, setSort] = useState(sort_by);
   const location = useLocation();
   const columns = useBreakpointValue({ base: 1, sm: 2, md: 3, lg: 4, xl: 5 }) ?? 1;
@@ -195,11 +194,6 @@ export default function ResultsLayout({ payload, title, eyebrow, callback, filte
           // Fill the layout's main panel on desktop; it is the virtualizer's scroll element
           height={{ base: "82vh", md: "100%" }}
           position="relative"
-          onScroll={(e) => {
-            // Different thresholds each way so the header's own resize can't make it flicker
-            const top = e.currentTarget.scrollTop;
-            setScrolled((compact) => (compact ? top > 8 : top > 80));
-          }}
         >
                {/* <Box  height="400px" width="100%" mb={8} position="absolute" top={0} left={0}>
                   <Box display="flex"  position="relative" flex={1} height="100%" rounded="lg">
@@ -215,7 +209,6 @@ export default function ResultsLayout({ payload, title, eyebrow, callback, filte
               backdropPath={payload.results.find((movie) => movie.backdrop_path)?.backdrop_path}
               sort={sort}
               onSortChange={setSort}
-              compact={scrolled}
             />
             <Box as="section" flex="1" overflow="hidden" >
               {toolbar && <Box px={4} mb={4}>{toolbar}</Box>}
