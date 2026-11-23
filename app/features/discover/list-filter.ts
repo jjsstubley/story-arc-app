@@ -24,3 +24,8 @@ export function matchesAny(filter: DiscoverFilter | undefined, defaultAny: boole
 export function buildListFilter(key: string, type: string, items: ListItem[], any: boolean): DiscoverFilter {
   return { key, type, name: items.map((item) => item.name), value: items.map((item) => item.id).join(any ? "|" : ",") };
 }
+
+/** The filter keeping only the items `keep` accepts, in the same all/any mode; none left means "remove it" */
+export function filterListItems(filter: DiscoverFilter, keep: (item: ListItem) => boolean): DiscoverFilter {
+  return buildListFilter(filter.key, filter.type, listItems(filter).filter(keep), matchesAny(filter, true));
+}

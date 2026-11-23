@@ -25,6 +25,8 @@ interface ListPickerProps {
   defaultAny?: boolean;
   /** Values that can't be picked here, e.g. ones already left out */
   disabledIds?: string[];
+  /** Picked values that belong to another section sharing this filter: kept, but not shown here */
+  hiddenIds?: string[];
   palette?: string;
   imageStyle?: "person" | "logo";
 }
@@ -34,7 +36,7 @@ interface ListPickerProps {
  * through search (shown first once picked), and the all/any switch.
  */
 export default function ListPicker({
-  filterKey, type, filter, onChange, rows, search, matchToggle, defaultAny = true, disabledIds = [], palette, imageStyle,
+  filterKey, type, filter, onChange, rows, search, matchToggle, defaultAny = true, disabledIds = [], hiddenIds = [], palette, imageStyle,
 }: ListPickerProps) {
   const selected = listItems(filter);
   const selectedIds = selected.map((item) => item.id);
@@ -45,7 +47,7 @@ export default function ListPicker({
     set(selectedIds.includes(item.id) ? selected.filter((s) => s.id !== item.id) : [...selected, item]);
 
   const suggested = new Set(rows.flatMap((row) => row.items.map((item) => item.id)));
-  const extra = selected.filter((item) => !suggested.has(item.id));
+  const extra = selected.filter((item) => !suggested.has(item.id) && !hiddenIds.includes(item.id));
 
   const pill = (item: ListItem) => (
     <Pill

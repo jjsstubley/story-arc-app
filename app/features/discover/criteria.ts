@@ -1,4 +1,5 @@
 import { namePeriod } from "./periods";
+import { STORY_ARC_IDS } from "./suggestions";
 import type { DiscoverFilter } from "./types";
 
 /** One removable chip describing part of a search */
@@ -156,11 +157,14 @@ export function toCriteria(filters: DiscoverFilter[]): Criterion[] {
     }
 
     const names = filter.name ?? [];
+    const ids = String(filter.value).split(/[,|]/);
     names.forEach((name, index) => {
+      // Story arcs are keywords underneath, but read as their own kind of criterion
+      const isArc = filter.key.endsWith("_keywords") && ids.length === names.length && STORY_ARC_IDS.has(ids[index]);
       criteria.push({
         id: `${filter.key}:${name}`,
         label: isExclusion(filter.key) ? `Not ${name}` : name,
-        kind: KINDS[filter.key] ?? "Filter",
+        kind: isArc ? (isExclusion(filter.key) ? "Excluded story arc" : "Story arc") : KINDS[filter.key] ?? "Filter",
         remove: (all) =>
           all.flatMap((f) => {
             if (f.key !== filter.key) return [f];

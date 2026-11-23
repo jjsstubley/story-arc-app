@@ -23,20 +23,23 @@ import { currentDecade, rangeFilters, withKeyFilter, withRange, type RangeType }
 import { DEFAULT_SORT, RESULTS_PATH, encodeFilters, resultsPath } from "../links";
 import { useFilmCount, useTrendingPicks } from "../queries";
 import { ERAS, periodFilters, recentPeriods, yearsLabel } from "../periods";
-import { CURATED_KEYWORDS, POPULAR_STUDIOS, TOP_COUNTRY_CODES, TOP_LANGUAGE_CODES, pickInOrder } from "../suggestions";
+import { CURATED_KEYWORDS, POPULAR_STUDIOS, STORY_ARCS, STORY_ARC_IDS, TOP_COUNTRY_CODES, TOP_LANGUAGE_CODES, pickInOrder } from "../suggestions";
 import type { DiscoverFilter, FilterOptions, ListItem } from "../types";
 import CriteriaChips from "./criteria-chips";
 import { SheetBody, SheetFooter } from "./discover-sheet";
 import GenreChips, { genreIds } from "./genre-chips";
 import ListPicker from "./list-picker";
+import { filterListItems, listItems } from "../list-filter";
 import PresetRange, { type PresetGroup, type RangePreset } from "./preset-range";
 
 type SectionId =
-  | "period" | "rating" | "watch"
+  | "arc" | "period" | "rating" | "watch"
   | "keywords" | "cast" | "crew" | "studios" | "country" | "language" | "runtime" | "votes" | "excludeGenres";
 
 /** Each section owns some filter keys and/or range types; removing it clears them */
 const SECTIONS: Record<SectionId, { label: string; keys?: string[]; types?: RangeType[] }> = {
+  // Story arcs share with_keywords with Keywords; see sectionHasValue / withoutSection
+  arc: { label: "Story arc" },
   period: { label: "Release period", types: ["releaseYear"] },
   rating: { label: "Rating", types: ["ratingAvg"] },
   watch: { label: "Where to watch", keys: ["with_watch_providers"] },
@@ -52,15 +55,38 @@ const SECTIONS: Record<SectionId, { label: string; keys?: string[]; types?: Rang
 };
 /** The order sections are offered and shown in: the most used first */
 const ORDER: SectionId[] = [
-  "period", "rating", "watch", "keywords", "cast", "crew", "studios", "country", "language", "runtime", "votes", "excludeGenres",
+  "arc", "period", "rating", "watch", "keywords", "cast", "crew", "studios", "country", "language", "runtime", "votes", "excludeGenres",
 ];
 
+const isArc = (item: ListItem) => STORY_ARC_IDS.has(item.id);
+
+function keywordItems(filters: DiscoverFilter[]): ListItem[] {
+  return listItems(filters.find((filter) => filter.key === "with_keywords"));
+}
+
+/** Drops the included keywords `drop` accepts, removing the filter when none are left */
+function withoutKeywords(filters: DiscoverFilter[], drop: (item: ListItem) => boolean): DiscoverFilter[] {
+  return filters.flatMap((filter) => {
+    if (filter.key !== "with_keywords") return [filter];
+    const rest = filterListItems(filter, (item) => !drop(item));
+    return rest.name?.length ? [rest] : [];
+  });
+}
+
 function sectionHasValue(id: SectionId, filters: DiscoverFilter[]): boolean {
+  if (id === "arc") return keywordItems(filters).some(isArc);
+  if (id === "keywords") {
+    return keywordItems(filters).some((item) => !isArc(item)) || filters.some((filter) => filter.key === "without_keywords");
+  }
   const { keys = [], types = [] } = SECTIONS[id];
   return filters.some((filter) => keys.includes(filter.key) || (types as string[]).includes(filter.type));
 }
 
 function withoutSection(id: SectionId, filters: DiscoverFilter[]): DiscoverFilter[] {
+  if (id === "arc") return withoutKeywords(filters, isArc);
+  if (id === "keywords") {
+    return withoutKeywords(filters, (item) => !isArc(item)).filter((filter) => filter.key !== "without_keywords");
+  }
   const { keys = [], types = [] } = SECTIONS[id];
   return filters.filter((filter) => !keys.includes(filter.key) && !(types as string[]).includes(filter.type));
 }
@@ -207,8 +233,26 @@ export default function FilterDiscovery({ options, initialFilters, initialSort }
         ? "No films match"
         : `Show ${total >= 20000 ? "20K+" : formatReadableNumber(total)} films`;
 
+  const pickedKeywords = keywordItems(filters);
+  const pickedArcIds = pickedKeywords.filter(isArc).map((item) => item.id);
+  const pickedOtherKeywordIds = pickedKeywords.filter((item) => !isArc(item)).map((item) => item.id);
+
   const renderSection = (id: SectionId): ReactNode => {
     switch (id) {
+      case "arc":
+        return (
+          <ListPicker
+            filterKey="with_keywords"
+            type="keyword"
+            filter={byKey("with_keywords")}
+            onChange={setKey}
+            rows={[{ items: STORY_ARCS }]}
+            matchToggle
+            hiddenIds={pickedOtherKeywordIds}
+            disabledIds={listIds(byKey("without_keywords"))}
+            palette="purple"
+          />
+        );
       case "period":
         return (
           <PresetRange
@@ -267,6 +311,7 @@ export default function FilterDiscovery({ options, initialFilters, initialSort }
               search={{ placeholder: "Find a keyword", source: { kind: "keyword" } }}
               matchToggle={keywordMode === "with"}
               disabledIds={listIds(byKey(keywordMode === "with" ? "without_keywords" : "with_keywords"))}
+              hiddenIds={keywordMode === "with" ? pickedArcIds : []}
               palette={keywordMode === "with" ? "orange" : "red"}
             />
           </Stack>
