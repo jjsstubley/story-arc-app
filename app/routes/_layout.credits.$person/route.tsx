@@ -3,6 +3,8 @@ import { json, LoaderFunctionArgs, LoaderFunction, type MetaFunction } from "@re
 import { getSupabaseServerClient } from "~/utils/supabase.server";
 import { useLoaderData } from "@remix-run/react";
 import PersonDetails from "./dashboards/personDetails";
+import { tmdbPreloadLink } from "~/shared/tmdb-image";
+import { CREDIT_IMAGE_SIZES } from "~/components/credit/creditImage";
 
 import { parseCreditSlug } from "~/utils/helpers";
 import { getPeopleDetailsById, getPeopleImagesById, getPeopleCombinedCreditsById } from "~/utils/services/external/tmdb/people";
@@ -38,12 +40,7 @@ export const meta: MetaFunction<typeof loader> = ({data}) => {
   return [
     { title: "Story Arc | Credit | {Movie ID}" },
     { name: "description", content: "Query-based film search engine" },
-    {
-      tagName: "link",
-      rel: "preload",
-      as: "image",
-      href: `https://image.tmdb.org/t/p/h632/${data.personDetails.profile_path}`,
-    },
+    ...tmdbPreloadLink(data?.personDetails?.profile_path, "profile", CREDIT_IMAGE_SIZES),
   ];
 };
 

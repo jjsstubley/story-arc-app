@@ -5,6 +5,7 @@ import WatchListDropdown from "~/components/user-actions/watchlist/dropdown";
 import { usePosterGradientColor } from "~/hooks/use-poster-gradient-color";
 import { TmdbMovieSummaryInterface } from "~/interfaces/tmdb/movie/summary";
 import { formatReadableNumber } from "~/utils/helpers";
+import { tmdbImage, tmdbImageUrl } from "~/shared/tmdb-image";
 
 const ROTATE_EVERY_MS = 7000;
 
@@ -40,7 +41,7 @@ export function SpotlightHero({ movie, eyebrow, pb = 8 }: SpotlightHeroProps) {
         <Box
           position="absolute"
           inset={0}
-          bgImage={`url(https://image.tmdb.org/t/p/w1280${movie.backdrop_path})`}
+          bgImage={{ base: `url(${tmdbImageUrl(movie.backdrop_path, "w780")})`, md: `url(${tmdbImageUrl(movie.backdrop_path, "w1280")})` }}
           bgSize="cover"
           bgPos="center 25%"
           opacity={0.55}
@@ -53,7 +54,7 @@ export function SpotlightHero({ movie, eyebrow, pb = 8 }: SpotlightHeroProps) {
       <Flex position="relative" height="100%" gap={{ base: 5, md: 8 }} px={{ base: 4, md: 8 }} pt={{ base: 8, md: 16 }} pb={pb} align="flex-end">
         {movie.poster_path && trigger(
           <Image
-            src={`https://image.tmdb.org/t/p/w342${movie.poster_path}`}
+            {...tmdbImage(movie.poster_path, "poster", "(min-width: 48em) 170px, 96px")}
             alt={movie.title}
             width={{ base: "96px", md: "170px" }}
             aspectRatio={2 / 3}

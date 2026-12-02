@@ -3,6 +3,7 @@ import { json, LoaderFunctionArgs, LoaderFunction, type MetaFunction } from "@re
 import { getSupabaseServerClient } from "~/utils/supabase.server";
 import { useLoaderData } from "@remix-run/react";
 import MovieDetails from "./dashboards/movieDetails";
+import { tmdbPreloadLink, IMAGE_SIZES } from "~/shared/tmdb-image";
 
 import { getMovieDetailsById } from "~/utils/services/external/tmdb/movies";
 import { describeStory } from "~/features/films";
@@ -41,12 +42,8 @@ export const meta: MetaFunction<typeof loader> = ({data}) => {
   return [
     { title: "Story Arc | Movie | {Movie ID}" },
     { name: "description", content: "Query-based film search engine" },
-    {
-      tagName: "link",
-      rel: "preload",
-      as: "image",
-      href: `https://image.tmdb.org/t/p/w1280/${data.movieData.details.backdrop_path}`,
-    },
+    // Matches the hero's srcset (MovieHero -> MediaImage), so only one size is fetched
+    ...tmdbPreloadLink(data?.movieData?.details?.backdrop_path, "backdrop", IMAGE_SIZES.main),
   ];
 };
 

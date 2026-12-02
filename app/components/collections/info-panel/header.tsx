@@ -2,13 +2,14 @@ import { Box, CloseButton, Image } from "@chakra-ui/react";
 // import RatingCard from "~/components/media/rating-card";
 import BasePoster from "~/components/ui/base-poster";
 import { TmdbCollectionsInterface } from "~/interfaces/tmdb/tmdb-collections";
+import { tmdbImage, IMAGE_SIZES } from "~/shared/tmdb-image";
 
 const CollectionInfoPanelHeader = ({collection, onClose} : { collection: TmdbCollectionsInterface, onClose: () => void }) => {
   
     return (
         <Box position="relative">
             <Image 
-                src={`https://image.tmdb.org/t/p/w300/${collection.backdrop_path}`}
+                {...tmdbImage(collection.backdrop_path, "backdrop", IMAGE_SIZES.infoPanel)}
                 width="100%" 
                 height="100%" 
                 aspectRatio={3/2}

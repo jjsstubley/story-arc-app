@@ -14,6 +14,7 @@ import { TmdbCollectionsInterface } from "~/interfaces/tmdb/tmdb-collections";
 import { CompanyInterface } from "~/interfaces/tmdb/company";
 import { TmdbMovieSummaryInterface } from "~/interfaces/tmdb/movie/summary";
 import { formatReadableNumber, getSubtleBackgroundColor, slugify } from "~/utils/helpers";
+import { tmdbImage, IMAGE_SIZES } from "~/shared/tmdb-image";
 
 const VISIBLE_COMPANIES = 10;
 
@@ -271,7 +272,8 @@ function CollectionCard({ collection }: { collection: TmdbCollectionsInterface }
       >
         {collection.backdrop_path && (
           <Image
-            src={`https://image.tmdb.org/t/p/w780${collection.backdrop_path}`}
+            {...tmdbImage(collection.backdrop_path, "backdrop", IMAGE_SIZES.main)}
+            loading="lazy"
             alt=""
             position="absolute"
             inset={0}
@@ -328,7 +330,7 @@ function CompanyTile({ company }: { company: CompanyInterface }) {
         bg={company.logo_path ? "whiteAlpha.900" : getSubtleBackgroundColor(company.id || company.name)}
       >
         {company.logo_path ? (
-          <Image src={`https://image.tmdb.org/t/p/w185${company.logo_path}`} alt={company.name} maxH="100%" maxW="100%" objectFit="contain" />
+          <Image src={`https://image.tmdb.org/t/p/w185${company.logo_path}`} loading="lazy" alt={company.name} maxH="100%" maxW="100%" objectFit="contain" />
         ) : (
           <BsBuilding size={28} opacity={0.6} />
         )}

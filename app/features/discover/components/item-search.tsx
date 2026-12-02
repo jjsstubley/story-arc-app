@@ -74,7 +74,7 @@ export default function ItemSearch({ placeholder, source, exclude, onAdd, imageS
                 <Flex align="center" gap={2} minW={0}>
                   {imageStyle && (
                     <Box boxSize="24px" rounded={imageStyle === "person" ? "full" : "sm"} overflow="hidden" bg="bg.emphasized" flexShrink={0}>
-                      {item.image && <Box asChild boxSize="100%" objectFit="cover"><img src={`https://image.tmdb.org/t/p/w92${item.image}`} alt="" /></Box>}
+                      {item.image && <Box asChild boxSize="100%" objectFit="cover"><img src={`https://image.tmdb.org/t/p/w92${item.image}`} alt="" loading="lazy" /></Box>}
                     </Box>
                   )}
                   <Text truncate>{item.name}</Text>

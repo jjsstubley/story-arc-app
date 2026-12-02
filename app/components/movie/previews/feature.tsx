@@ -13,7 +13,7 @@ const FeatureMovie = ({movie, height = '400px', displayPopularity = false, varia
 
   const feature = (
     <Box position="relative">
-      <MediaImage backdrop_path={movie.backdrop_path} height={height} />
+      <MediaImage backdrop_path={movie.backdrop_path} height={height} sizes="(min-width: 48em) 33vw, 320px" loading="lazy" />
       <Box
         position="absolute"
         bottom="0"

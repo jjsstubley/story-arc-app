@@ -1,7 +1,8 @@
 import { Box, Image } from "@chakra-ui/react";
 import '~/styles.css'
+import { tmdbImage, tmdbImageUrl, IMAGE_SIZES } from "~/shared/tmdb-image";
 
-const MediaImage = ({backdrop_path, height = '600px'} : {backdrop_path: string, height?: string}) => {
+const MediaImage = ({backdrop_path, height = '600px', sizes = IMAGE_SIZES.main, loading} : {backdrop_path: string, height?: string, sizes?: string, loading?: 'lazy' | 'eager'}) => {
     const sharedAttributes = {
       position: 'absolute',
       top: 0,
@@ -14,7 +15,7 @@ const MediaImage = ({backdrop_path, height = '600px'} : {backdrop_path: string, 
     const imgConfig = [
       {
         type: 'lowRes',
-        resolution: 'w300',
+        image: { src: backdrop_path ? tmdbImageUrl(backdrop_path, 'w300') : undefined },
         attributes : {
           alt: 'Blurred placeholder',
           filter: 'blur(20px)',
@@ -26,7 +27,7 @@ const MediaImage = ({backdrop_path, height = '600px'} : {backdrop_path: string, 
       },
       {
         type: 'highRes',
-        resolution: 'w1280',
+        image: tmdbImage(backdrop_path, 'backdrop', sizes),
         attributes: {
           className: 'fade-in-image',
           transition:"transform 20s ease",
@@ -44,7 +45,8 @@ const MediaImage = ({backdrop_path, height = '600px'} : {backdrop_path: string, 
               imgConfig.map((i, index) => (
                 <Image
                   key={index}
-                  src={`https://image.tmdb.org/t/p/${i.resolution}/${backdrop_path}`}
+                  {...i.image}
+                  loading={loading}
                   {...sharedAttributes}
                   {...i.attributes} />
               ))

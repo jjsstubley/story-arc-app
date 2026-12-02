@@ -84,6 +84,7 @@ function ProviderTile({ provider, selected, onClick }: { provider: WatchProvider
       {provider.logo_path ? (
         <Image
           src={`https://image.tmdb.org/t/p/w92${provider.logo_path}`}
+          loading="lazy"
           alt=""
           boxSize="44px"
           rounded="md"

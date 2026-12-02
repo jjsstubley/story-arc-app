@@ -2,6 +2,7 @@ import { Badge, Box, Button, Flex, Heading, HStack, Image, Progress, Text, Wrap 
 import { useState, type ReactNode } from "react";
 import { useScrolledPast } from "~/hooks/use-scrolled-past";
 import { getFormattedDate } from "~/utils/helpers";
+import { tmdbImageUrl } from "~/shared/tmdb-image";
 
 const VISIBLE_TAGS = 8;
 
@@ -57,7 +58,7 @@ function ListHero({ eyebrow, title, description, createdAt, filmCount, progress,
         <Box
           position="absolute"
           inset={0}
-          bgImage={`url(https://image.tmdb.org/t/p/w1280${backdropPath})`}
+          bgImage={{ base: `url(${tmdbImageUrl(backdropPath, "w780")})`, md: `url(${tmdbImageUrl(backdropPath, "w1280")})` }}
           bgSize="cover"
           bgPos="center 30%"
           filter="grayscale(40%)"

@@ -24,6 +24,7 @@ const BasePoster = ({file, title, cardProps, aspectRatio = 2 / 3, icon = BsFilm,
                     file ? (
                         <Image 
                             src={`https://image.tmdb.org/t/p/w300/${file}`}
+                            loading="lazy"
                             width="100%" 
                             height="100%" 
                             aspectRatio={aspectRatio}

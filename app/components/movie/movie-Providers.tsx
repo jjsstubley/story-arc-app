@@ -75,6 +75,7 @@ const MovieProviders = ({ providers }: { providers: CountryResultInterface }) =>
                 >
                     <Image
                         src={`https://image.tmdb.org/t/p/w92${provider.logo_path}`}
+                        loading="lazy"
                         alt=""
                         boxSize="44px"
                         rounded="lg"

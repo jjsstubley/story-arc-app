@@ -4,6 +4,7 @@ import { BsFilm } from "react-icons/bs";
 import { getFormattedDate } from '~/utils/helpers';
 
 import MediaTriggerWrapper from '~/components/media/media-trigger-wrapper';
+import { tmdbImage } from "~/shared/tmdb-image";
 
 const MovieFeaturette = ({item, variant='info-panel'} : { item: TmdbMovieSummaryInterface, variant?: 'dialog' | 'info-panel' }) => {
     
@@ -27,7 +28,8 @@ const MovieFeaturette = ({item, variant='info-panel'} : { item: TmdbMovieSummary
                     {
                         item.backdrop_path ? (
                             <Image 
-                                src={`https://image.tmdb.org/t/p/w780/${item.backdrop_path}`}
+                                {...tmdbImage(item.backdrop_path, "backdrop", "300px")}
+                                loading="lazy"
                                 width="100%" 
                                 height="100%" 
                                 aspectRatio={4 / 3}

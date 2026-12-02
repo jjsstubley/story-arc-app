@@ -1,5 +1,6 @@
 import { Box, Heading, SimpleGrid, Image, Card } from "@chakra-ui/react";
 import { Link } from "@remix-run/react";
+import { tmdbImage } from "~/shared/tmdb-image";
 
 interface GenreDashboardProps { 
   id: number,
@@ -27,7 +28,8 @@ export default function GenreDashboard({ genres }: {genres: GenreDashboardProps[
                       >
                         <Box>
                           <Image 
-                            src={`https://image.tmdb.org/t/p/w780/${genre.backdrop_path}`}
+                            {...tmdbImage(genre.backdrop_path, "backdrop", "(min-width: 64em) 20vw, (min-width: 48em) 27vw, 100vw")}
+                            loading="lazy"
                             width="100%" 
                             height="100%" 
                             aspectRatio={3 / 2}

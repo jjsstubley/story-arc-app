@@ -2,13 +2,14 @@ import { Box, CloseButton, Image } from "@chakra-ui/react";
 import RatingCard from "~/components/media/rating-card";
 import BasePoster from "~/components/ui/base-poster";
 import { TVSeasonDetailsInterface } from "~/interfaces/tmdb/tv/season/details";
+import { tmdbImage, IMAGE_SIZES } from "~/shared/tmdb-image";
 
 const InfoPanelHeader = ({season, onClose} : { season: TVSeasonDetailsInterface, onClose: () => void }) => {
   
     return (
         <Box position="relative">
             <Image 
-                src={`https://image.tmdb.org/t/p/w300/${season.poster_path}`}
+                {...tmdbImage(season.poster_path, "poster", IMAGE_SIZES.infoPanel)}
                 width="100%" 
                 height="100%" 
                 aspectRatio={3/2}

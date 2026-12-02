@@ -2,6 +2,7 @@ import { Box, Card, Image, Text } from '@chakra-ui/react';
 import { IoIosPerson } from "react-icons/io";
 import { CastInterface } from '~/interfaces/tmdb/people/cast';
 import { CrewInterface } from '~/interfaces/tmdb/people/crew';
+import { tmdbImage } from "~/shared/tmdb-image";
 
 const CreditProfile = ({item , role} : { item: CastInterface | CrewInterface, role: string }) => {
     return (
@@ -16,7 +17,8 @@ const CreditProfile = ({item , role} : { item: CastInterface | CrewInterface, ro
                         {
                             item.profile_path ? (
                                 <Image 
-                                    src={`https://image.tmdb.org/t/p/h632/${item.profile_path}`}
+                                    {...tmdbImage(item.profile_path, "profile", "130px")}
+                                    loading="lazy"
                                     width="100%" 
                                     height="100%" 
                                     objectFit="cover" 

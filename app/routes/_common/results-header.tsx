@@ -2,6 +2,7 @@ import { Box, Flex, Heading, Text } from "@chakra-ui/react";
 import SortMenu, { type SortOption } from "~/components/search/filters/sort-menu";
 import { useScrolledPast } from "~/hooks/use-scrolled-past";
 import { formatReadableNumber } from "~/utils/helpers";
+import { tmdbImageUrl } from "~/shared/tmdb-image";
 
 interface ResultsHeaderProps {
   /** Small label above the title, e.g. "Genre" */
@@ -45,7 +46,7 @@ function ResultsHero({ eyebrow, title, totalResults, backdropPath, sort, onSortC
         <Box
           position="absolute"
           inset={0}
-          bgImage={`url(https://image.tmdb.org/t/p/w1280${backdropPath})`}
+          bgImage={{ base: `url(${tmdbImageUrl(backdropPath, "w780")})`, md: `url(${tmdbImageUrl(backdropPath, "w1280")})` }}
           bgSize="cover"
           bgPos="center 30%"
           filter="grayscale(70%)"

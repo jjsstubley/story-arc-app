@@ -19,6 +19,7 @@ const CreditAvatar = ({ item, subtitle }: CreditAvatarProps) => {
                     item.profile_path ? (
                         <Image 
                             src={`https://image.tmdb.org/t/p/w300/${item.profile_path}`}
+                            loading="lazy"
                             width="100%" 
                             height="120px" 
                             rounded="full"

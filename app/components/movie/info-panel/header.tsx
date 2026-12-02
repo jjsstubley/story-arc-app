@@ -3,13 +3,14 @@ import RatingCard from "../rating-card";
 import BasePoster from "~/components/ui/base-poster";
 import { TmdbMovieDetailWAppendsProps } from "~/interfaces/tmdb/movie/detail";
 import { FavouriteToggle } from "~/features/favourites";
+import { tmdbImage, IMAGE_SIZES } from "~/shared/tmdb-image";
 
 const InfoPanelHeader = ({movie, onClose} : { movie: TmdbMovieDetailWAppendsProps, onClose: () => void }) => {
   
     return (
         <Box position="relative">
             <Image 
-                src={`https://image.tmdb.org/t/p/w1280/${movie.backdrop_path}`}
+                {...tmdbImage(movie.backdrop_path, "backdrop", IMAGE_SIZES.infoPanel)}
                 width="100%" 
                 height="100%" 
                 aspectRatio={3/2}

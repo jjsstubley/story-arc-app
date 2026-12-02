@@ -127,6 +127,8 @@ export default function ForkCollectionDialog({ sourceCollection, trigger }: Fork
                         <MediaImage
                           backdrop_path={item.movie?.backdrop_path ?? ""}
                           height="120px"
+                          sizes="200px"
+                          loading="lazy"
                         />
                         <Box
                           position="absolute"

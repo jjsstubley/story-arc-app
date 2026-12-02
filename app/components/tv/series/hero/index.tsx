@@ -6,6 +6,7 @@ import { TmdbTVSeriesDetailWAppendsProps } from "~/interfaces/tmdb/tv/series/det
 import TVSeriesPoster from "../previews/poster";
 import { TmdbTVSeriesSummaryInterface } from "~/interfaces/tmdb/tv/series/summary";
 import { usePosterGradientColor } from "~/hooks/use-poster-gradient-color";
+import { tmdbImage, IMAGE_SIZES } from "~/shared/tmdb-image";
 
 const TVSeriesHero = ({
   series,
@@ -48,7 +49,7 @@ const TVSeriesHero = ({
           overflow="hidden"
         >
           <Image
-            src={`https://image.tmdb.org/t/p/w1280/${series.backdrop_path}`}
+            {...tmdbImage(series.backdrop_path, "backdrop", IMAGE_SIZES.main)}
             width="100%"
             height="100%"
             objectFit="cover"

@@ -1,5 +1,9 @@
 import { Box, Image } from "@chakra-ui/react";
 import '~/styles.css'
+import { tmdbImage, tmdbImageUrl } from "~/shared/tmdb-image";
+
+/** The credit page's portrait: one column of a 3-column grid from `lg`, full width below. */
+export const CREDIT_IMAGE_SIZES = "(min-width: 64em) 30vw, 100vw";
 
 const CreditImage = ({backdrop_path} : {backdrop_path: string, size?: string}) => {
   const sharedAttributes = {
@@ -15,7 +19,7 @@ const CreditImage = ({backdrop_path} : {backdrop_path: string, size?: string}) =
   const imgConfig = [
     {
       type: 'lowRes',
-      resolution: 'w300',
+      image: { src: backdrop_path ? tmdbImageUrl(backdrop_path, 'w185') : undefined },
       attributes : {
         alt: 'Blurred placeholder',
         filter: 'blur(20px) grayscale(100%)',
@@ -25,7 +29,7 @@ const CreditImage = ({backdrop_path} : {backdrop_path: string, size?: string}) =
     },
     {
       type: 'highRes',
-      resolution: 'original',
+      image: tmdbImage(backdrop_path, 'profile', CREDIT_IMAGE_SIZES),
       attributes: {
         className: 'fade-in-image',
         filter:'grayscale(100%)',
@@ -40,7 +44,7 @@ const CreditImage = ({backdrop_path} : {backdrop_path: string, size?: string}) =
             imgConfig.map((i, index) => (
               <Image
                 key={index}
-                src={`https://image.tmdb.org/t/p/${i.resolution}/${backdrop_path}`}
+                {...i.image}
                 {...sharedAttributes}
                 {...i.attributes} />
             ))

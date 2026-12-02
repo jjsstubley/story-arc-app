@@ -6,6 +6,7 @@ import BasePoster from "~/components/ui/base-poster";
 import { TVSeasonDetailsInterface } from "~/interfaces/tmdb/tv/season/details";
 import { usePosterGradientColor } from "~/hooks/use-poster-gradient-color";
 import { getFormattedDate } from "~/utils/helpers";
+import { tmdbImage, IMAGE_SIZES } from "~/shared/tmdb-image";
 
 const SeasonHero = ({
   season,
@@ -55,7 +56,7 @@ const SeasonHero = ({
           overflow="hidden"
         >
           <Image
-            src={`https://image.tmdb.org/t/p/w780/${season.poster_path}`}
+            {...tmdbImage(season.poster_path, "poster", IMAGE_SIZES.main)}
             width="100%"
             height="100%"
             objectFit="cover"

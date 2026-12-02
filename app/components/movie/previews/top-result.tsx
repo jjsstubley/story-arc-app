@@ -13,6 +13,7 @@ import WatchListDropdown from "~/components/user-actions/watchlist/dropdown";
 import { usePosterGradientColor } from "~/hooks/use-poster-gradient-color";
 
 import MediaTriggerWrapper from "~/components/media/media-trigger-wrapper";
+import { tmdbImage, IMAGE_SIZES } from "~/shared/tmdb-image";
 
 const TopResult = ({movie, height = '300px', variant='info-panel'} : {movie: TmdbMovieSummaryInterface, height?: string, variant?: 'dialog' | 'info-panel' }) => {
 
@@ -50,7 +51,7 @@ const TopResult = ({movie, height = '300px', variant='info-panel'} : {movie: Tmd
           overflow="hidden"
         >
           <Image
-            src={`https://image.tmdb.org/t/p/w1280/${movie.backdrop_path}`}
+            {...tmdbImage(movie.backdrop_path, "backdrop", IMAGE_SIZES.main)}
             width="100%"
             height="100%"
             objectFit="cover"

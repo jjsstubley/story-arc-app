@@ -3,6 +3,7 @@ import BasePoster from "~/components/ui/base-poster";
 import { TVSeriesDetailsInterface } from "~/interfaces/tmdb/tv/series/details";
 import RatingCard from "../rating-card";
 import { TmdbMovieDetailWAppendsProps } from "~/interfaces/tmdb/movie/detail";
+import { tmdbImage, IMAGE_SIZES } from "~/shared/tmdb-image";
 
 type MediaDetails = TVSeriesDetailsInterface | TmdbMovieDetailWAppendsProps;
 
@@ -18,7 +19,7 @@ const InfoPanelHeader = ({media, onClose} : InfoPanelHeaderProps) => {
     return (
         <Box position="relative">
             <Image 
-                src={`https://image.tmdb.org/t/p/w1280/${backdropPath}`}
+                {...tmdbImage(backdropPath, "backdrop", IMAGE_SIZES.infoPanel)}
                 width="100%" 
                 height="100%" 
                 aspectRatio={3/2}
