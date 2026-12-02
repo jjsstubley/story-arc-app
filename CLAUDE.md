@@ -111,8 +111,11 @@ export const action = route;
   `film_profile_jobs` (triggers already do this for ratings, favourites, watched and watchlist inserts); never
   generate profiles in the app. Rank story matches with `features/films/similarity.ts` (vector neighbours re-ranked
   on the structured profile), not raw vector distance, which bunches up because story cards share a template. The story vocabulary is `supabase/functions/_shared/film-vocabulary.ts`, read by the
-  app via `~/features/films`; changing a list means bumping `VOCAB_VERSION` and requeueing. `ending_type` and
-  `character_arc` are spoilers: match on them, never show them (`logline` is safe to show).
+  app via `~/features/films`; changing a list means bumping `VOCAB_VERSION` and requeueing. `ending_tone` and
+  `character_arc` are spoilers: show them only to people who have watched the film. `logline` and `progression` are
+  safe to show.
+  The movie page's "The story" section (`StoryProfile`) shows readable descriptors from `describeStory`
+  (`features/films/narrative.ts`); reword labels there rather than in the vocabulary, which would mean regenerating.
 - **Discover:** `~/features/discover` owns the Discover nav section (an "Explore with filters" card, an "AI discovery"
   card marked premium, and genre cards) and the dialog they open (`useDiscover().open("filters" | "ai")`; a dialog on
   desktop, a bottom sheet on phones). The filter dialog (`FilterDiscovery`) edits a draft and applies it on "Show N films"

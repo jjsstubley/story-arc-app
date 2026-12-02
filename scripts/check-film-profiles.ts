@@ -29,7 +29,9 @@ interface ProfileRow {
   plot_source: string;
   arc_type: string;
   character_arc: string;
-  ending_type: string;
+  ending_tone: string;
+  progression: string | null;
+  vocab_version: number;
   themes: string[];
   moods: string[];
   [axis: `axis_${string}`]: number;
@@ -84,7 +86,9 @@ async function main() {
 
   console.log(`\nArc types: ${tally(profiles.map((profile) => profile.arc_type))}`);
   console.log(`Character arcs: ${tally(profiles.map((profile) => profile.character_arc))}`);
-  console.log(`Endings: ${tally(profiles.map((profile) => profile.ending_type))}`);
+  console.log(`Ending tones: ${tally(profiles.map((profile) => profile.ending_tone))}`);
+  console.log(`Progressions: ${tally(profiles.map((profile) => profile.progression ?? "(none)"))}`);
+  console.log(`Vocabulary versions: ${tally(profiles.map((profile) => `v${profile.vocab_version}`))}`);
   console.log(`Themes: ${tally(profiles.flatMap((profile) => profile.themes), 15)}`);
   console.log(`Moods: ${tally(profiles.flatMap((profile) => profile.moods), 15)}`);
   for (const axis of ["ending", "pacing", "structure", "focus", "tone", "resolution"]) {

@@ -5,8 +5,9 @@ import {
   CONFLICTS,
   DEVICES,
   EMOTIONAL_EFFECTS,
-  ENDING_TYPES,
+  ENDING_TONES,
   MOODS,
+  PROGRESSIONS,
   PROTAGONISTS,
   SETTING_SCALES,
   STORY_AXES,
@@ -16,10 +17,10 @@ import {
 } from "../_shared/film-vocabulary.ts";
 import type { MovieRow } from "./tmdb.ts";
 
-export const PROFILE_MODEL = "gpt-4o-mini";
+export const PROFILE_MODEL = "gpt-5.4-mini";
 export const EMBEDDING_MODEL = "text-embedding-3-small";
 /** Bump when the prompt changes in a way that should regenerate profiles */
-const PROMPT_VERSION = 3;
+const PROMPT_VERSION = 8;
 
 /**
  * Reference films at each end of each axis, so scores mean the same thing
@@ -35,12 +36,31 @@ const AXIS_ANCHORS: Record<(typeof STORY_AXES)[number]["key"], { low: string; hi
   resolution: { low: "The Sting, The Usual Suspects", high: "Mulholland Drive, Inception" },
 };
 
-const ENDING_DEFINITIONS =
-  "Happy: the protagonists mostly get what they wanted or needed. " +
-  "Bittersweet: a real, lasting loss AND a real gain in the same ending; use it only when both are substantial. " +
-  "Tragic: the ending is mainly loss, death or failure. " +
-  "Ambiguous: what happened or what it means is deliberately left open. " +
-  "Twist: a late revelation reframes the story. Cliffhanger: stops mid-conflict. Circular: ends where it began.";
+// Reference films are kept out of the taste COMPARISON_PAIRS, like AXIS_ANCHORS
+const ENDING_TONE_DEFINITIONS =
+  "How the final act leaves you feeling about where the protagonists end up, whatever the film's overall tone and " +
+  "whether or not it's resolved. A twist or open ending still has a tone. " +
+  "Uplifting: ends on a clear high of joy, triumph or warmth; the usual tone for crowd-pleasers, family films, " +
+  "comedies and adventures where the heroes win (The Intouchables, Hidden Figures). " +
+  "Hopeful: the ending is uncertain, costly or only starting to turn, but points toward something better (Children of Men, Room). " +
+  "Bittersweet: a real, lasting loss AND a real gain, both substantial; a victory that costs a beloved character " +
+  "is bittersweet (La La Land, Lost in Translation). " +
+  "Melancholy: quiet sadness or wistfulness about what's gone or never was, without catastrophe (The Remains of the Day, Past Lives). " +
+  "Tragic: the protagonists' death, downfall or failure, felt as loss; the usual tone when things end badly (Romeo + Juliet, Brokeback Mountain). " +
+  "Bleak: rare. Hopeless or nihilistic, with no meaning or consolation in the loss (The Mist, Funny Games).";
+
+const PROGRESSION_DEFINITIONS =
+  "The overall shape of the film's intensity, judged across its whole runtime rather than its climax: nearly every " +
+  "film has a climax, so a climax alone doesn't make it Escalating. " +
+  "Steady: no sustained rise; the film moves at an even, measured level, as most dramas, romances, character " +
+  "studies, comedies and family films do (Lost in Translation, Chef, Amélie). " +
+  "Episodic: built from loosely linked episodes, chapters, vignettes or a life told in stages, rather than one " +
+  "rising line (Big Fish, Dazed and Confused, The Grand Budapest Hotel). " +
+  "Slow-building: a deliberately slow, quiet first half whose tension or dread accumulates to a late peak " +
+  "(Hereditary, There Will Be Blood, Jaws). " +
+  "Escalating: one plot whose stakes and danger keep climbing from the first act on; thrillers, action, " +
+  "disaster and heists (Die Hard, Gravity, Taken). " +
+  "Relentless: high intensity almost from the opening to the end, with little let-up (Uncut Gems, 1917, Fury Road).";
 
 const openai = new OpenAI({ apiKey: Deno.env.get("OPENAI_API_KEY") });
 
@@ -53,11 +73,19 @@ const profileSchema = {
   type: "object",
   additionalProperties: false,
   required: [
-    "logline", "axes", "arc_type", "character_arc", "ending_type", "conflict", "protagonist",
+    "analysis", "logline", "axes", "arc_type", "character_arc", "ending_tone", "progression", "conflict", "protagonist",
     "moral_complexity", "violence", "tension", "themes", "moods", "emotional_effects", "devices",
     "watch_contexts", "tropes", "setting_era", "setting_scale", "confidence",
   ],
   properties: {
+    // Room to think before choosing labels; discarded, never stored (it has spoilers)
+    analysis: {
+      type: "string",
+      description:
+        "2-3 plain sentences, written first: how the intensity moves across the whole film (even, episodic, slow " +
+        "build, climbing from the start, or intense throughout), and exactly how it ends for the protagonists and how " +
+        "that ending feels. Not shown to anyone",
+    },
     logline: {
       type: "string",
       description: "One spoiler-free sentence on what kind of story this is: its shape and feel, not its plot events",
@@ -80,7 +108,8 @@ const profileSchema = {
     },
     arc_type: { type: "string", enum: [...ARC_TYPES] },
     character_arc: { type: "string", enum: [...CHARACTER_ARCS] },
-    ending_type: { type: "string", enum: [...ENDING_TYPES], description: ENDING_DEFINITIONS },
+    ending_tone: { type: "string", enum: [...ENDING_TONES], description: ENDING_TONE_DEFINITIONS },
+    progression: { type: "string", enum: [...PROGRESSIONS], description: PROGRESSION_DEFINITIONS },
     conflict: { type: "string", enum: [...CONFLICTS], description: "The central conflict" },
     protagonist: { type: "string", enum: [...PROTAGONISTS] },
     moral_complexity: { ...LEVEL, description: "0 clear good vs evil, 3 everyone morally grey" },
@@ -89,7 +118,12 @@ const profileSchema = {
     themes: pickMany(THEMES, "The 2-5 most central themes, most central first"),
     moods: pickMany(MOODS, "The 1-3 dominant moods"),
     emotional_effects: pickMany(EMOTIONAL_EFFECTS, "How it leaves most viewers feeling, 1-3"),
-    devices: pickMany(DEVICES, "Storytelling devices it clearly uses; empty if none"),
+    devices: pickMany(
+      DEVICES,
+      "Storytelling devices it clearly uses; empty if none. Twist ending only when a late revelation reframes the " +
+        "whole story (The Sixth Sense, The Usual Suspects), not for a surprising plot turn or a dark outcome. " +
+        "Non-linear timeline only when scenes are shown out of chronological order"
+    ),
     watch_contexts: pickMany(WATCH_CONTEXTS, "Situations it suits, 0-3"),
     tropes: { type: "array", items: { type: "string" }, description: "Up to 5 short premise or trope tags, e.g. 'heist', 'fish out of water'" },
     setting_era: { type: "string", description: "When it's set, e.g. '1970s', 'Near future', 'Medieval'" },
@@ -106,7 +140,8 @@ export interface GeneratedProfile {
   axes: Record<(typeof STORY_AXES)[number]["key"], number>;
   arc_type: string;
   character_arc: string;
-  ending_type: string;
+  ending_tone: string;
+  progression: string;
   conflict: string;
   protagonist: string;
   moral_complexity: number;
@@ -150,7 +185,8 @@ function describeFilm({ movie, genreNames, plot }: ProfileInput): string {
 export async function generateProfile(input: ProfileInput): Promise<GeneratedProfile> {
   const response = await openai.chat.completions.create({
     model: PROFILE_MODEL,
-    temperature: 0.2,
+    // GPT-5 models are reasoning models: they only accept the default temperature
+    ...(PROFILE_MODEL.startsWith("gpt-5") ? { reasoning_effort: "medium" } : { temperature: 0.2 }),
     messages: [
       {
         role: "system",
@@ -159,7 +195,10 @@ export async function generateProfile(input: ProfileInput): Promise<GeneratedPro
           "Base the profile on the plot you're given. Use your own knowledge of the film only to fill gaps, " +
           "and lower your confidence when you do. Score each axis against the reference films in its description " +
           "and use the full range: give ±2 whenever the film is as clear an example as the references. " +
-          "Don't hedge toward 1 or 'Bittersweet'; most films are not bittersweet. " +
+          "Don't hedge toward 1 or toward 'Bittersweet': use Bittersweet only when the loss and the gain are both substantial. " +
+          "Write the analysis first and base the ending tone and progression on it. " +
+          "The ending tone is about the ending alone: a dark, harrowing film can still end hopefully, and a happy " +
+          "ending can be uplifting or merely hopeful. " +
           "The ending axis is about how the story ends for its protagonists: a crowd-pleasing or romantic ending is " +
           "hopeful (negative) even if the film has sad moments along the way, and an ending where they die or fail is " +
           "bleak (positive) even if their sacrifice saves others. " +
@@ -175,7 +214,9 @@ export async function generateProfile(input: ProfileInput): Promise<GeneratedPro
 
   const content = response.choices[0]?.message?.content;
   if (!content) throw new Error("Empty story profile response");
-  const profile = JSON.parse(content) as GeneratedProfile;
+  // The analysis is scratch space for the model; drop it so it's never stored
+  const profile = JSON.parse(content) as GeneratedProfile & { analysis?: string };
+  delete profile.analysis;
   // Strict mode can't cap array lengths
   return {
     ...profile,
@@ -200,7 +241,8 @@ export function buildStoryCard(profile: GeneratedProfile, genreNames: string[]):
   });
   return [
     profile.logline,
-    `${profile.arc_type} story; ${profile.character_arc.toLowerCase()} character arc; ${profile.ending_type.toLowerCase()} ending.`,
+    `${profile.arc_type} story; ${profile.character_arc.toLowerCase()} character arc; ${profile.ending_tone.toLowerCase()} ending.`,
+    `Progression: ${profile.progression.toLowerCase()}.`,
     `Conflict with ${profile.conflict.toLowerCase()}; protagonist: ${profile.protagonist.toLowerCase()}.`,
     axes.length > 0 && `Story leanings: ${axes.join("; ")}.`,
     `Themes: ${profile.themes.join(", ")}.`,

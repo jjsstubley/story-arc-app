@@ -11,11 +11,12 @@ import { Section } from "~/components/layout/section";
 import MovieHero from "~/components/movie/hero";
 import { YouTubeEmbed } from "~/components/embeds/youtube";
 import { TmdbMovieDetailWAppendsProps } from "~/interfaces/tmdb/movie/detail";
-import { SimilarStories } from "~/features/films";
+import { SimilarStories, StoryProfile, type StoryDescriptors } from "~/features/films";
 
 interface MovieDetailsProps {
   movieData: {
     details: TmdbMovieDetailWAppendsProps;
+    story: StoryDescriptors | null;
   };
 }
 
@@ -29,6 +30,7 @@ export default function MovieDetails({ movieData }: MovieDetailsProps) {
         <MovieHero movie={movieData.details} height="600px" />
       </Box>
       <Box as="section" display="grid" gap={12} gridColumn={1} flex="1" overflow="hidden" pt={12} px={8} >
+        <StoryProfile movieId={movieData.details.id} story={movieData.story} />
         <Section title="Keywords">
             <Box as="section" display="flex" gap={2} mt={4} flexWrap="wrap">
             {

@@ -28,23 +28,16 @@ export default function SimilarStories({ movieId }: SimilarStoriesProps) {
           Story matches aren&apos;t ready for this film yet.
         </Text>
       ) : (
-        <>
-          {data.logline && (
-            <Text fontSize="sm" color="fg.muted" mb={4} maxW="2xl">
-              {data.logline}
-            </Text>
-          )}
-          <EmblaCarousel>
-            {data.films.map((film) => (
-              <Box key={film.movie.id}>
-                <MoviePoster item={film.movie} />
-                <Text fontSize="xs" color="orange.300" lineClamp={1} title={[...film.sharedThemes, ...film.sharedMoods].join(", ")}>
-                  {[...film.sharedThemes, ...film.sharedMoods].slice(0, 2).join(" · ")}
-                </Text>
-              </Box>
-            ))}
-          </EmblaCarousel>
-        </>
+        <EmblaCarousel>
+          {data.films.map((film) => (
+            <Box key={film.movie.id}>
+              <MoviePoster item={film.movie} />
+              <Text fontSize="xs" color="orange.300" lineClamp={1} title={[...film.sharedThemes, ...film.sharedMoods].join(", ")}>
+                {[...film.sharedThemes, ...film.sharedMoods].slice(0, 2).join(" · ")}
+              </Text>
+            </Box>
+          ))}
+        </EmblaCarousel>
       )}
     </Section>
   );

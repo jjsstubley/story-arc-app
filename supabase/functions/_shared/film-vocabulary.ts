@@ -6,7 +6,7 @@
 // means bumping VOCAB_VERSION and requeueing films, or old profiles will use
 // values that no longer exist. Add values freely; rename or remove carefully.
 
-export const VOCAB_VERSION = 1;
+export const VOCAB_VERSION = 2;
 
 /** Each axis is scored from -2 (low end) to 2 (high end); a missing axis means no preference */
 export const STORY_AXES = [
@@ -41,16 +41,16 @@ export const CHARACTER_ARCS = [
   "Ensemble (no single arc)",
 ] as const;
 
-/** Spoiler: match on it, don't show it */
-export const ENDING_TYPES = [
-  "Happy",
-  "Bittersweet",
-  "Tragic",
-  "Ambiguous",
-  "Twist",
-  "Cliffhanger",
-  "Circular",
-] as const;
+/**
+ * How the ending feels (stored in film_story_profiles.ending_tone), whatever
+ * the film's overall tone: a dark film can end hopefully. How an ending is
+ * built (twist, cliffhanger) is a device. Spoiler: show it only to people who
+ * have watched the film.
+ */
+export const ENDING_TONES = ["Uplifting", "Hopeful", "Bittersweet", "Melancholy", "Tragic", "Bleak"] as const;
+
+/** How intensity changes over the runtime. Safe to show. */
+export const PROGRESSIONS = ["Slow-building", "Escalating", "Relentless", "Steady", "Episodic"] as const;
 
 export const CONFLICTS = [
   "Self",
@@ -151,10 +151,13 @@ export const EMOTIONAL_EFFECTS = [
   "Thought-provoking",
   "Funny",
   "Inspiring",
+  "Heartwarming",
 ] as const;
 
 export const DEVICES = [
   "Twist ending",
+  "Cliffhanger ending",
+  "Circular ending",
   "Non-linear timeline",
   "Multiple timelines",
   "Framing device",

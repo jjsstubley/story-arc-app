@@ -43,7 +43,7 @@ export function axisCloseness(a: ScoredProfile, b: ScoredProfile): number {
 function shapeMatch(a: ScoredProfile, b: ScoredProfile): number {
   return (
     (a.arc_type === b.arc_type ? 0.4 : 0) +
-    (a.ending_type === b.ending_type ? 0.3 : 0) +
+    (a.ending_tone === b.ending_tone ? 0.3 : 0) +
     (a.character_arc === b.character_arc ? 0.15 : 0) +
     (a.conflict === b.conflict ? 0.15 : 0)
   );

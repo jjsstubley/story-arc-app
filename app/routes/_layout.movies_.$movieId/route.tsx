@@ -5,6 +5,8 @@ import { useLoaderData } from "@remix-run/react";
 import MovieDetails from "./dashboards/movieDetails";
 
 import { getMovieDetailsById } from "~/utils/services/external/tmdb/movies";
+import { describeStory } from "~/features/films";
+import { getStoryProfile } from "~/features/films/index.server";
 
 export const loader: LoaderFunction = async ({ request, params } : LoaderFunctionArgs) => {
   const headers = new Headers();
@@ -13,15 +15,20 @@ export const loader: LoaderFunction = async ({ request, params } : LoaderFunctio
   const { data: { session } } = await supabase.auth.getSession()
   
   if (movieId) {
-    // movieDetails = await getMovieDetailsById({movie_id: parseInt(movieId)})
-    const [ movieDetails ] = await Promise.all([
-      await getMovieDetailsById({movie_id: parseInt(movieId), append_to_response:['similar', 'reviews', 'keywords', 'watch/providers', 'videos', 'credits']}),
+    const [ movieDetails, story ] = await Promise.all([
+      getMovieDetailsById({movie_id: parseInt(movieId), append_to_response:['similar', 'reviews', 'keywords', 'watch/providers', 'videos', 'credits']}),
+      // The story section is optional: a failure here mustn't break the page
+      getStoryProfile(parseInt(movieId), supabase)
+        .then((profile) => (profile ? describeStory(profile) : null))
+        .catch((error) => {
+          console.error(`Couldn't load the story profile for movie ${movieId}:`, error);
+          return null;
+        }),
     ]);
-
-    console.log('movieDetails', movieDetails)
 
     const movieData = {
       details: movieDetails,
+      story,
     }
 
     return json({ session, movieData }, { headers });

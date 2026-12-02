@@ -21,8 +21,9 @@ export interface Movie {
 }
 
 /**
- * A row in `film_story_profiles`. `ending_type` and `character_arc` are
- * spoilers: match on them, never show them. `logline` is safe to show.
+ * A row in `film_story_profiles`. `ending_tone` and `character_arc` are
+ * spoilers: show them only to people who have watched the film. `logline`
+ * and `progression` are safe to show.
  */
 export interface FilmStoryProfile {
   tmdb_movie_id: number;
@@ -34,7 +35,10 @@ export interface FilmStoryProfile {
   axis_resolution: number;
   arc_type: string;
   character_arc: string;
-  ending_type: string;
+  /** One of ENDING_TONES; profiles from before vocabulary v2 still hold the old ending types */
+  ending_tone: string;
+  /** Null on profiles generated before vocabulary v2 */
+  progression: string | null;
   conflict: string;
   protagonist: string;
   moral_complexity: number;
@@ -57,6 +61,20 @@ export interface FilmStoryProfile {
   model: string;
   source_hash: string;
   generated_at: string;
+}
+
+/** One line of the movie page's story section, e.g. Feel: Melancholic · Contemplative */
+export interface StoryDescriptor {
+  label: string;
+  values: string[];
+  /** Reveals how the story goes: show only to people who have watched the film, or on request */
+  spoiler: boolean;
+}
+
+/** What the movie page shows about a film's story (see describeStory) */
+export interface StoryDescriptors {
+  logline: string;
+  descriptors: StoryDescriptor[];
 }
 
 /** A profile with the movie's genres and keywords, which is everything similarity scoring needs */
