@@ -50,7 +50,7 @@ const TopResult = ({movie, height = '300px', variant='info-panel'} : {movie: Tmd
           overflow="hidden"
         >
           <Image
-            src={`https://image.tmdb.org/t/p/original/${movie.backdrop_path}`}
+            src={`https://image.tmdb.org/t/p/w1280/${movie.backdrop_path}`}
             width="100%"
             height="100%"
             objectFit="cover"

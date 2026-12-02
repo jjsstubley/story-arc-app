@@ -18,7 +18,7 @@ const InfoPanelHeader = ({media, onClose} : InfoPanelHeaderProps) => {
     return (
         <Box position="relative">
             <Image 
-                src={`https://image.tmdb.org/t/p/original/${backdropPath}`}
+                src={`https://image.tmdb.org/t/p/w1280/${backdropPath}`}
                 width="100%" 
                 height="100%" 
                 aspectRatio={3/2}

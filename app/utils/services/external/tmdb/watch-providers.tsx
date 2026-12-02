@@ -1,4 +1,5 @@
-import { TMDB_API_BASE_URL, TMDB_API_OPTIONS } from "./config";
+import { TMDB_API_BASE_URL, TMDB_API_OPTIONS, fetchTmdbJson } from "./config";
+import { cachedFor, SIX_HOURS } from "~/shared/cache.server";
 
 const SEGMENT_ENDPOINT = '/watch/providers'
 
@@ -16,17 +17,16 @@ export async function getAvailableRegions() {
 }
 
 
+// Reference data that rarely changes; cached so the layout loader doesn't refetch it per request
+const loadMovieProviders = cachedFor(SIX_HOURS, () => fetchTmdbJson(`${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/movie?language=en-US&watch_region=AU`));
+
 export async function getMovieProviders() {
-    const url = `${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/movie?language=en-US&watch_region=AU`;
-    
     try {
-        const res = await fetch(url, TMDB_API_OPTIONS)
-        return res.json()
+        return await loadMovieProviders()
     } catch (err) {
         console.error(err)
         return []
     }
-    
 }
 
 export async function getTVProviders() {

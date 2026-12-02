@@ -26,7 +26,7 @@ const MediaImage = ({backdrop_path, height = '600px'} : {backdrop_path: string, 
       },
       {
         type: 'highRes',
-        resolution: 'original',
+        resolution: 'w1280',
         attributes: {
           className: 'fade-in-image',
           transition:"transform 20s ease",

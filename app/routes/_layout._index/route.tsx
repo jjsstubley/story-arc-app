@@ -14,23 +14,24 @@ export const loader: LoaderFunction = async ({ request } : LoaderFunctionArgs) =
   const supabase = getSupabaseServerClient(request, headers);
   const { data: { session } } = await supabase.auth.getSession();
 
-  const collections = await getPublicCollectionsWithMovies(supabase);
-
-  const movieLists = await Promise.all([
-    await getMoviesByPopularity({page: 1}),
-    await getMoviesNowPlaying(),
-    await getMoviesByTopRated({page: 1}),
-    await getTrendingMovies({time: 'day'}),
-    await getTrendingTvShows({time: 'day'}),
-  ]) as [
-    MovieListsInterface,
-    MovieListsInterface,
-    MovieListsInterface,
-    TrendingMoviesInterface,
-    TrendingTVSeriesListsInterface
-  ];
-
-  const trendingPeople = await getTrendingPeople({time: 'day'});
+  // No `await` inside the arrays: everything runs in parallel
+  const [collections, movieLists, trendingPeople] = await Promise.all([
+    getPublicCollectionsWithMovies(supabase),
+    Promise.all([
+      getMoviesByPopularity({page: 1}),
+      getMoviesNowPlaying(),
+      getMoviesByTopRated({page: 1}),
+      getTrendingMovies({time: 'day'}),
+      getTrendingTvShows({time: 'day'}),
+    ]) as Promise<[
+      MovieListsInterface,
+      MovieListsInterface,
+      MovieListsInterface,
+      TrendingMoviesInterface,
+      TrendingTVSeriesListsInterface
+    ]>,
+    getTrendingPeople({time: 'day'}),
+  ]);
 
   return json({ session, movieLists, trendingPeople, collections }, { headers });
 };

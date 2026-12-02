@@ -27,7 +27,7 @@ const MovieFeaturette = ({item, variant='info-panel'} : { item: TmdbMovieSummary
                     {
                         item.backdrop_path ? (
                             <Image 
-                                src={`https://image.tmdb.org/t/p/original/${item.backdrop_path}`}
+                                src={`https://image.tmdb.org/t/p/w780/${item.backdrop_path}`}
                                 width="100%" 
                                 height="100%" 
                                 aspectRatio={4 / 3}

@@ -1,28 +1,27 @@
-import { TMDB_API_BASE_URL, TMDB_API_OPTIONS } from "./config";
+import { TMDB_API_BASE_URL, fetchTmdbJson } from "./config";
+import { cachedFor, SIX_HOURS } from "~/shared/cache.server";
 
 const SEGMENT_ENDPOINT = '/configuration'
 
+// Reference data that rarely changes; cached so the layout loader doesn't refetch it per request
+const loadAvailableRegions = cachedFor(SIX_HOURS, () => fetchTmdbJson(`${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/countries?language=en-US`));
+
 export async function getAvailableRegions() {
-  const url = `${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/countries?language=en-US`;
-  
-  try {
-      const res = await fetch(url, TMDB_API_OPTIONS)
-      return res.json()
-  } catch (err) {
-      console.error(err)
-      return []
-  }
-  
+    try {
+        return await loadAvailableRegions()
+    } catch (err) {
+        console.error(err)
+        return []
+    }
 }
+// Reference data that rarely changes; cached so the layout loader doesn't refetch it per request
+const loadAvailableLanguages = cachedFor(SIX_HOURS, () => fetchTmdbJson(`${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/languages`));
+
 export async function getAvailableLanguages() {
-  const url = `${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/languages`;
-  
-  try {
-      const res = await fetch(url, TMDB_API_OPTIONS)
-      return res.json()
-  } catch (err) {
-      console.error(err)
-      return []
-  }
-  
+    try {
+        return await loadAvailableLanguages()
+    } catch (err) {
+        console.error(err)
+        return []
+    }
 }

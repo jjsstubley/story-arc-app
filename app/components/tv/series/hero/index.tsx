@@ -48,7 +48,7 @@ const TVSeriesHero = ({
           overflow="hidden"
         >
           <Image
-            src={`https://image.tmdb.org/t/p/original/${series.backdrop_path}`}
+            src={`https://image.tmdb.org/t/p/w1280/${series.backdrop_path}`}
             width="100%"
             height="100%"
             objectFit="cover"

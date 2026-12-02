@@ -1,4 +1,5 @@
-import { TMDB_API_BASE_URL, TMDB_API_OPTIONS } from "./config";
+import { TMDB_API_BASE_URL, TMDB_API_OPTIONS, fetchTmdbJson } from "./config";
+import { cachedFor, SIX_HOURS } from "~/shared/cache.server";
 
 const SEGMENT_ENDPOINT = '/person'
 
@@ -67,15 +68,14 @@ export async function getPeopleTvCreditsById({ person_id }: { person_id: number 
     
 }
 
+// Reference data that rarely changes; cached so the layout loader doesn't refetch it per request
+const loadPopularPeople = cachedFor(SIX_HOURS, () => fetchTmdbJson(`${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/popular?language=en-US&page=1`));
+
 export async function getPopularPeople() {
-    const url = `${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/popular?language=en-US&page=1`;
-    
     try {
-        const res = await fetch(url, TMDB_API_OPTIONS)
-        return res.json()
+        return await loadPopularPeople()
     } catch (err) {
         console.error(err)
         return []
     }
-    
 }

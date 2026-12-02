@@ -42,9 +42,10 @@ export const meta: MetaFunction<typeof loader> = ({data}) => {
     { title: "Story Arc | Movie | {Movie ID}" },
     { name: "description", content: "Query-based film search engine" },
     {
+      tagName: "link",
       rel: "preload",
       as: "image",
-      href: `https://image.tmdb.org/t/p/original/${data.movieData.details.backdrop_path}`,
+      href: `https://image.tmdb.org/t/p/w1280/${data.movieData.details.backdrop_path}`,
     },
   ];
 };

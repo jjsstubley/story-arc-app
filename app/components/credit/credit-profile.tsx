@@ -16,7 +16,7 @@ const CreditProfile = ({item , role} : { item: CastInterface | CrewInterface, ro
                         {
                             item.profile_path ? (
                                 <Image 
-                                    src={`https://image.tmdb.org/t/p/original/${item.profile_path}`}
+                                    src={`https://image.tmdb.org/t/p/h632/${item.profile_path}`}
                                     width="100%" 
                                     height="100%" 
                                     objectFit="cover" 

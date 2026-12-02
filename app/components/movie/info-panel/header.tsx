@@ -9,7 +9,7 @@ const InfoPanelHeader = ({movie, onClose} : { movie: TmdbMovieDetailWAppendsProp
     return (
         <Box position="relative">
             <Image 
-                src={`https://image.tmdb.org/t/p/original/${movie.backdrop_path}`}
+                src={`https://image.tmdb.org/t/p/w1280/${movie.backdrop_path}`}
                 width="100%" 
                 height="100%" 
                 aspectRatio={3/2}

@@ -8,7 +8,7 @@ const InfoPanelHeader = ({series, onClose} : { series: TmdbTVSeriesDetailWAppend
     return (
         <Box position="relative">
             <Image 
-                src={`https://image.tmdb.org/t/p/original/${series.backdrop_path}`}
+                src={`https://image.tmdb.org/t/p/w1280/${series.backdrop_path}`}
                 width="100%" 
                 height="100%" 
                 aspectRatio={3/2}

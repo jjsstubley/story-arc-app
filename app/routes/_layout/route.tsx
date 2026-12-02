@@ -47,13 +47,24 @@ export const loader: LoaderFunction = async ({ request } : LoaderFunctionArgs) =
     console.log('_layout chips', decodedFilters)
   }
 
-  const [ genres, providers, people, regions, languages, popcornWatchlist, streaming ] = await Promise.all([
-    await getOfficialMovieGenres(),
-    await getMovieProviders(),
-    await getPopularPeople(),
-    await getAvailableRegions(),
-    await getAvailableLanguages(),
-    await getPopcornWatchlistWMovies(request),
+  const genresPromise = getOfficialMovieGenres();
+  // Backdrops are decoration; without them the genre cards still work
+  const genreCardsPromise = genresPromise.then((genres) =>
+    getGenreCards(genres.genres, supabase).catch((error) => {
+      console.error("Couldn't load genre backdrops", error);
+      return genres.genres.map((genre: { id: number; name: string }) => ({ id: genre.id, name: genre.name, backdropPath: null }));
+    })
+  );
+
+  // No `await` inside the array: these all run in parallel
+  const [ genres, genreCards, providers, people, regions, languages, popcornWatchlist, streaming ] = await Promise.all([
+    genresPromise,
+    genreCardsPromise,
+    getMovieProviders(),
+    getPopularPeople(),
+    getAvailableRegions(),
+    getAvailableLanguages(),
+    getPopcornWatchlistWMovies(request),
     // For the "only my services" switch in the filter panel; optional, so a failure mustn't break the shell
     session
       ? getStreamingSettings(session.user.id, supabase).catch((error) => {
@@ -62,12 +73,6 @@ export const loader: LoaderFunction = async ({ request } : LoaderFunctionArgs) =
         })
       : null,
   ]);
-
-  // Backdrops are decoration; without them the genre cards still work
-  const genreCards = await getGenreCards(genres.genres, supabase).catch((error) => {
-    console.error("Couldn't load genre backdrops", error);
-    return genres.genres.map((genre: { id: number; name: string }) => ({ id: genre.id, name: genre.name, backdropPath: null }));
-  });
 
   const filterOptions = {
     genres: genres.genres,

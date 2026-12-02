@@ -55,7 +55,7 @@ const SeasonHero = ({
           overflow="hidden"
         >
           <Image
-            src={`https://image.tmdb.org/t/p/original/${season.poster_path}`}
+            src={`https://image.tmdb.org/t/p/w780/${season.poster_path}`}
             width="100%"
             height="100%"
             objectFit="cover"

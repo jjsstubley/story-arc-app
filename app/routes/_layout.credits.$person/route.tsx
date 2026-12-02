@@ -39,9 +39,10 @@ export const meta: MetaFunction<typeof loader> = ({data}) => {
     { title: "Story Arc | Credit | {Movie ID}" },
     { name: "description", content: "Query-based film search engine" },
     {
+      tagName: "link",
       rel: "preload",
       as: "image",
-      href: `https://image.tmdb.org/t/p/original/${data.personDetails.profile_path}`,
+      href: `https://image.tmdb.org/t/p/h632/${data.personDetails.profile_path}`,
     },
   ];
 };
