@@ -5,7 +5,7 @@ import WatchListDropdown from "~/components/user-actions/watchlist/dropdown";
 import { usePosterGradientColor } from "~/hooks/use-poster-gradient-color";
 import { TmdbMovieSummaryInterface } from "~/interfaces/tmdb/movie/summary";
 import { formatReadableNumber } from "~/utils/helpers";
-import { tmdbImage, tmdbImageUrl } from "~/shared/tmdb-image";
+import { tmdbImage, tmdbPreloadLink, IMAGE_SIZES } from "~/shared/tmdb-image";
 
 const ROTATE_EVERY_MS = 7000;
 
@@ -22,10 +22,22 @@ interface SpotlightHeroProps {
   eyebrow: string;
   /** Room to leave at the bottom, e.g. for slide dots */
   pb?: number;
+  /** The page's main (LCP) image: fetch the backdrop at high priority. Pair it with `spotlightPreloadLink`. */
+  priority?: boolean;
+  /** False leaves the backdrop out, so carousel slides that haven't been reached yet don't download it */
+  loadBackdrop?: boolean;
+}
+
+/** How wide the spotlight backdrop is drawn: the full main content panel. */
+const BACKDROP_SIZES = IMAGE_SIZES.main;
+
+/** A preload for a spotlight's backdrop, for the meta of a page whose first hero is a SpotlightHero with `priority`. */
+export function spotlightPreloadLink(backdropPath: string | null | undefined) {
+  return tmdbPreloadLink(backdropPath, "backdrop", BACKDROP_SIZES, { highPriority: true });
 }
 
 /** Full-width feature for one film: tinted backdrop, poster, title, rating, overview and actions */
-export function SpotlightHero({ movie, eyebrow, pb = 8 }: SpotlightHeroProps) {
+export function SpotlightHero({ movie, eyebrow, pb = 8, priority = false, loadBackdrop = true }: SpotlightHeroProps) {
   const tint = usePosterGradientColor(movie.id, movie.poster_path, movie.id.toString());
   const voteAverage = Number(movie.vote_average) || 0;
   const year = movie.release_date?.split("-")[0];
@@ -37,13 +49,18 @@ export function SpotlightHero({ movie, eyebrow, pb = 8 }: SpotlightHeroProps) {
 
   return (
     <Box position="relative" overflow="hidden" bg="bg.muted" height="100%">
-      {movie.backdrop_path && (
-        <Box
+      {/* An <img>, not a CSS background, so the browser finds it in the HTML instead of after layout */}
+      {movie.backdrop_path && loadBackdrop && (
+        <Image
+          {...tmdbImage(movie.backdrop_path, "backdrop", BACKDROP_SIZES)}
+          {...(priority ? { fetchpriority: "high" } : {})}
+          alt=""
           position="absolute"
           inset={0}
-          bgImage={{ base: `url(${tmdbImageUrl(movie.backdrop_path, "w780")})`, md: `url(${tmdbImageUrl(movie.backdrop_path, "w1280")})` }}
-          bgSize="cover"
-          bgPos="center 25%"
+          width="100%"
+          height="100%"
+          objectFit="cover"
+          objectPosition="center 25%"
           opacity={0.55}
         />
       )}
@@ -134,6 +151,10 @@ function usePrefersReducedMotion() {
  */
 export function RotatingSpotlight({ movies, eyebrow }: { movies: TmdbMovieSummaryInterface[]; eyebrow: string }) {
   const [active, setActive] = useState(0);
+  // Furthest slide shown so far. Slides up to the one after it get their backdrop (so the next
+  // crossfade has it ready); the rest wait, instead of all five downloading on first load.
+  const [reached, setReached] = useState(0);
+  useEffect(() => setReached((r) => Math.max(r, active)), [active]);
   const [paused, setPaused] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
 
@@ -168,7 +189,13 @@ export function RotatingSpotlight({ movies, eyebrow }: { movies: TmdbMovieSummar
             transition="opacity 0.9s ease, visibility 0.9s"
             aria-hidden={i !== active}
           >
-            <SpotlightHero movie={movie} eyebrow={`${eyebrow} · #${i + 1}`} pb={14} />
+            <SpotlightHero
+              movie={movie}
+              eyebrow={`${eyebrow} · #${i + 1}`}
+              pb={14}
+              priority={i === 0}
+              loadBackdrop={i <= reached + 1 || i === active}
+            />
           </Box>
         ))}
       </Box>

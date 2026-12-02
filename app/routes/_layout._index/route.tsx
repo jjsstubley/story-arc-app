@@ -3,6 +3,7 @@ import { json, LoaderFunctionArgs, LoaderFunction, type MetaFunction } from "@re
 import { getSupabaseServerClient } from "~/utils/supabase.server";
 import { useLoaderData } from "@remix-run/react";
 import HomeDashboard from "./dashboards/home";
+import { spotlightPreloadLink } from "~/components/media/spotlight-hero";
 import { getMoviesByPopularity, getMoviesByTopRated, getMoviesNowPlaying } from "~/utils/services/external/tmdb/movie-lists";
 import { getTrendingMovies, getTrendingPeople, getTrendingTvShows } from "~/utils/services/external/tmdb/trending";
 import { getPublicCollectionsWithMovies } from "~/features/collections/index.server";
@@ -36,10 +37,13 @@ export const loader: LoaderFunction = async ({ request } : LoaderFunctionArgs) =
   return json({ session, movieLists, trendingPeople, collections }, { headers });
 };
 
-export const meta: MetaFunction = () => {
+export const meta: MetaFunction<typeof loader> = ({ data }) => {
+  const spotlight = (data as { movieLists?: [MovieListsInterface] } | undefined)?.movieLists?.[0]?.results?.[0];
   return [
     { title: "Story Arc" },
     { name: "description", content: "Welcome to Remix!" },
+    // The first spotlight slide's backdrop is the page's LCP image
+    ...spotlightPreloadLink(spotlight?.backdrop_path),
   ];
 };
 

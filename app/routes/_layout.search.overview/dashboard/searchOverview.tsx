@@ -71,7 +71,7 @@ export default function SearchOverview({ results }: { results: GlobalSearchResul
       <SearchBar query={query} sections={sections} />
 
       {topResult ? (
-        <SpotlightHero movie={topResult} eyebrow={topEyebrow} />
+        <SpotlightHero movie={topResult} eyebrow={topEyebrow} priority />
       ) : (
         sections.length === 0 && (
           <Box px={8} py={20} textAlign="center">

@@ -58,8 +58,17 @@ export function tmdbImage(path: string | null | undefined, kind: TmdbImageKind, 
  * A `<link rel="preload">` meta descriptor matching `tmdbImage(path, kind, sizes)`, so the browser
  * preloads the same file the <img> will pick (a plain `href` preload would fetch a second copy).
  */
-export function tmdbPreloadLink(path: string | null | undefined, kind: TmdbImageKind, sizes: string) {
+export function tmdbPreloadLink(
+  path: string | null | undefined,
+  kind: TmdbImageKind,
+  sizes: string,
+  { highPriority = false }: { highPriority?: boolean } = {},
+) {
   const image = tmdbImage(path, kind, sizes);
   if (!image.src) return [];
-  return [{ tagName: "link", rel: "preload", as: "image", href: image.src, imageSrcSet: image.srcSet, imageSizes: image.sizes }];
+  return [{
+    tagName: "link", rel: "preload", as: "image", href: image.src, imageSrcSet: image.srcSet, imageSizes: image.sizes,
+    // Lowercase: React 18 doesn't know `fetchPriority` and passes this through as the HTML attribute
+    ...(highPriority ? { fetchpriority: "high" } : {}),
+  }];
 }
