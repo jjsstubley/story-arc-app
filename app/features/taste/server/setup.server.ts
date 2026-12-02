@@ -62,10 +62,9 @@ export async function searchTasteOptions(type: TasteSearchType, query: string): 
   const trimmed = query.trim();
   if (trimmed.length < MIN_QUERY_LENGTH) return [];
   if (trimmed.length > MAX_QUERY_LENGTH) throw new ValidationError("That search is too long.", "QUERY_TOO_LONG");
-  const encoded = encodeURIComponent(trimmed);
 
   if (type === "person") {
-    const data = await getPersonBySearchQuery({ query: encoded, page: 1 });
+    const data = await getPersonBySearchQuery({ query: trimmed, page: 1 });
     return ((data?.results ?? []) as { id: number; name: string; known_for_department?: string; profile_path?: string | null }[])
       .slice(0, SEARCH_RESULTS)
       .map((person) => ({
@@ -76,7 +75,7 @@ export async function searchTasteOptions(type: TasteSearchType, query: string): 
       }));
   }
 
-  const data = await getKeywordBySearchQuery({ query: encoded, page: 1 });
+  const data = await getKeywordBySearchQuery({ query: trimmed, page: 1 });
   return ((data?.results ?? []) as { id: number; name: string }[])
     .slice(0, SEARCH_RESULTS)
     .map((keyword) => ({ id: keyword.id, name: keyword.name, detail: null, imagePath: null }));

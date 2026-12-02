@@ -19,6 +19,7 @@ export {
   encodeFilters,
   genreFilter,
   genreResultsPath,
+  keywordFilter,
   refinedResultsPath,
   resultsPath,
 } from "./links";

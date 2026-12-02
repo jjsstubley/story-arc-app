@@ -3,7 +3,7 @@ import { TMDB_API_BASE_URL, TMDB_API_OPTIONS } from "./config";
 const SEGMENT_ENDPOINT = '/search'
 
 export async function getMovieBySearchQuery({ title, year }: { title: string, year?: string }) {
-    const url = `${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/movie?query=${title}&include_adult=false&language=en-US&${year ? `year=${year}` : ''}&page=1`;
+    const url = `${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/movie?query=${encodeURIComponent(title)}&include_adult=false&language=en-US&${year ? `year=${year}` : ''}&page=1`;
     console.log('url', url)
     try {
         const res = await fetch(url, TMDB_API_OPTIONS)
@@ -33,7 +33,7 @@ export async function getBestMovieMatch({ title, year }: { title: string, year: 
 }
 
 export async function getTVBySearchQuery({ title, year }: { title: string, year?: string }) {
-  const url = `${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/tv?query=${title}&include_adult=false&language=en-US&year=${year}&page=1`;
+  const url = `${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/tv?query=${encodeURIComponent(title)}&include_adult=false&language=en-US${year ? `&year=${year}` : ""}&page=1`;
   
   try {
       const res = await fetch(url, TMDB_API_OPTIONS)
@@ -64,7 +64,7 @@ export async function getTVBySearchQuery({ title, year }: { title: string, year?
 // }
 
 export async function getKeywordBySearchQuery({ query, page }: { query: string, page: number }) {
-  const url = `${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/keyword?query=${query}&page=${page}`;
+  const url = `${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/keyword?query=${encodeURIComponent(query)}&page=${page}`;
   
   try {
       const res = await fetch(url, TMDB_API_OPTIONS)
@@ -77,7 +77,7 @@ export async function getKeywordBySearchQuery({ query, page }: { query: string, 
 }
 
 export async function getPersonBySearchQuery({ query, page }: { query: string, page: number }) {
-  const url = `${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/person?query=${query}&include_adult=false&page=${page}`;
+  const url = `${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/person?query=${encodeURIComponent(query)}&include_adult=false&page=${page}`;
   
   try {
       const res = await fetch(url, TMDB_API_OPTIONS)
@@ -90,7 +90,7 @@ export async function getPersonBySearchQuery({ query, page }: { query: string, p
 }
 
 export async function getCollectionsBySearchQuery({ query, page }: { query: string, page: number }) {
-  const url = `${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/collection?query=${query}&include_adult=false&page=${page}`;
+  const url = `${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/collection?query=${encodeURIComponent(query)}&include_adult=false&page=${page}`;
   
   try {
       const res = await fetch(url, TMDB_API_OPTIONS)
@@ -103,7 +103,7 @@ export async function getCollectionsBySearchQuery({ query, page }: { query: stri
 }
 
 export async function getCompaniesBySearchQuery({ query, page }: { query: string, page: number }) {
-  const url = `${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/company?query=${query}&include_adult=false&page=${page}`;
+  const url = `${TMDB_API_BASE_URL}${SEGMENT_ENDPOINT}/company?query=${encodeURIComponent(query)}&include_adult=false&page=${page}`;
   
   try {
       const res = await fetch(url, TMDB_API_OPTIONS)

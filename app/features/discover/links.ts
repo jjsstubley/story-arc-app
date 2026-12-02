@@ -17,6 +17,11 @@ export function genreFilter(genre: { id: number; name: string }): DiscoverFilter
   return { type: "genre", key: "with_genres", name: [genre.name], value: String(genre.id) };
 }
 
+/** Includes films tagged with this TMDB keyword, as the Keywords filter would */
+export function keywordFilter(keyword: { id: number; name: string }): DiscoverFilter {
+  return { type: "keyword", key: "with_keywords", name: [keyword.name], value: String(keyword.id) };
+}
+
 /** The filter results page for these criteria */
 export function resultsPath(
   filters: DiscoverFilter[],

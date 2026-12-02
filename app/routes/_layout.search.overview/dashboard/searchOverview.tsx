@@ -1,5 +1,6 @@
 import { Badge, Box, Button, Flex, Heading, HStack, Image, SimpleGrid, Text, Wrap } from "@chakra-ui/react"
 import { Link } from "@remix-run/react";
+import { genreFilter, keywordFilter, resultsPath } from "~/features/discover";
 import { useState } from "react";
 import { BsBuilding } from "react-icons/bs";
 import CreditAvatar from "~/components/credit/credit-avatar";
@@ -8,31 +9,55 @@ import MediaTriggerWrapper from "~/components/media/media-trigger-wrapper";
 import MoviePoster from "~/components/movie/previews/poster";
 import { PageSection } from "~/components/layout/page-section";
 import { SpotlightHero } from "~/components/media/spotlight-hero";
-import { KeywordsPaginationInterface } from "~/interfaces/tmdb/keywords";
-import { TmdbCollectionsInterface, TmdbCollectionsPaginationInterface } from "~/interfaces/tmdb/tmdb-collections";
-import { CompanyInterface, CompanyPaginationInterface } from "~/interfaces/tmdb/company";
-import { TmdbMoviePaginationInterface, TmdbMovieSummaryInterface } from "~/interfaces/tmdb/movie/summary";
-import { TrendingPeopleInterface } from "~/interfaces/tmdb/trending";
-import { PersonSummaryForInterface } from "~/interfaces/tmdb/people/summary";
-import { getSubtleBackgroundColor, slugify } from "~/utils/helpers";
+import type { GlobalSearchResult } from "~/features/search";
+import { TmdbCollectionsInterface } from "~/interfaces/tmdb/tmdb-collections";
+import { CompanyInterface } from "~/interfaces/tmdb/company";
+import { TmdbMovieSummaryInterface } from "~/interfaces/tmdb/movie/summary";
+import { formatReadableNumber, getSubtleBackgroundColor, slugify } from "~/utils/helpers";
 
 const VISIBLE_COMPANIES = 10;
 
-interface SearchOverviewProps {
-  movies: TmdbMoviePaginationInterface;
-  keywords: KeywordsPaginationInterface;
-  people: TrendingPeopleInterface;
-  collections: TmdbCollectionsPaginationInterface;
-  companies: CompanyPaginationInterface;
-  query: string;
-}
+const byPopularity = <T extends { popularity: number }>(items: T[]) => [...items].sort((a, b) => b.popularity - a.popularity);
 
-export default function SearchOverview({ movies, keywords, people, collections, companies, query }: SearchOverviewProps) {
-  const byPopularity = <T extends { popularity: number }>(items: T[]) => [...items].sort((a, b) => b.popularity - a.popularity);
-  const [topResult, ...moreMovies] = byPopularity(movies.results as TmdbMovieSummaryInterface[]);
-  const sortedPeople = byPopularity(people.results as PersonSummaryForInterface[]);
+export default function SearchOverview({ results }: { results: GlobalSearchResult }) {
+  const { movies, keywords, people, collections, companies, query, related } = results;
+  const filmQuery = related.movie;
+  const personQuery = related.person;
+  const topicQuery = related.topic;
+
+  // Top result: whichever the query most likely meant, the named film or the person's
+  // best-known film; else, for a genre or keyword, its most popular film; else the most
+  // popular title match.
+  const popularMovies = byPopularity(movies.results);
+  const personTopFilm = personQuery?.films[0];
+  const topicTopFilm = topicQuery?.films[0];
+  const showPersonFirst = Boolean(personTopFilm) && (related.primary === "person" || !filmQuery);
+  const showTopicFirst = !showPersonFirst && !filmQuery && Boolean(topicTopFilm);
+  const topResult: TmdbMovieSummaryInterface | undefined =
+    (showPersonFirst ? personTopFilm : showTopicFirst ? topicTopFilm : filmQuery?.movie) ?? popularMovies[0];
+  const topEyebrow =
+    showPersonFirst && personQuery ? `${personQuery.person.name} · ${personQuery.role}`
+    : showTopicFirst && topicQuery ? `Popular in ${topicLabel(topicQuery.name)}`
+    : "Top result";
+
+  // Each film and person appears in one section only
+  const topicFilms = (topicQuery?.films ?? []).filter((film) => film.id !== topResult?.id);
+  const topicIds = new Set(topicFilms.map((film) => film.id));
+  const personFilms = (personQuery?.films ?? []).filter((film) => film.id !== topResult?.id && !topicIds.has(film.id));
+  const shownFilmIds = new Set([topResult?.id, ...topicIds, ...personFilms.map((film) => film.id)]);
+  const moreMovies = popularMovies.filter((movie) => !shownFilmIds.has(movie.id));
+  const topicLink = topicQuery
+    ? resultsPath([topicQuery.kind === "genre" ? genreFilter(topicQuery) : keywordFilter(topicQuery)])
+    : null;
+
+  const filmPeople = filmQuery?.people ?? [];
+  const filmPeopleIds = new Set(filmPeople.map((person) => person.id));
+  const sortedPeople = byPopularity(people.results).filter((person) => !filmPeopleIds.has(person.id));
 
   const sections = [
+    { id: "topic", label: topicQuery ? topicLabel(topicQuery.name) : "", count: topicFilms.length },
+    { id: "cast-crew", label: "Cast & crew", count: filmPeople.length },
+    { id: "films", label: "Films", count: personFilms.length },
     { id: "matches", label: "Movies", count: moreMovies.length },
     { id: "people", label: "People", count: sortedPeople.length },
     { id: "collections", label: "Collections", count: collections.results.length },
@@ -45,7 +70,7 @@ export default function SearchOverview({ movies, keywords, people, collections, 
       <SearchBar query={query} sections={sections} />
 
       {topResult ? (
-        <SpotlightHero movie={topResult} eyebrow="Top result" />
+        <SpotlightHero movie={topResult} eyebrow={topEyebrow} />
       ) : (
         sections.length === 0 && (
           <Box px={8} py={20} textAlign="center">
@@ -56,6 +81,52 @@ export default function SearchOverview({ movies, keywords, people, collections, 
       )}
 
       <Flex direction="column" gap={12} px={{ base: 4, md: 8 }} py={8}>
+        {topicFilms.length > 0 && topicQuery && topicLink && (
+          <PageSection
+            id="topic"
+            eyebrow={topicQuery.kind === "genre" ? "Genre" : "Keyword"}
+            title={`Popular ${topicLabel(topicQuery.name)} films`}
+            subtitle="Trending now and all-time favourites"
+            action={
+              <Button asChild size="sm" variant="ghost" colorPalette="orange">
+                <Link to={topicLink}>See all {formatReadableNumber(topicQuery.total)}</Link>
+              </Button>
+            }
+          >
+            <Box mx={-2}>
+              <EmblaCarousel flex="0 0 150px">
+                {topicFilms.map((movie) => (
+                  <MoviePoster key={movie.id} item={movie} />
+                ))}
+              </EmblaCarousel>
+            </Box>
+          </PageSection>
+        )}
+
+        {filmPeople.length > 0 && filmQuery && (
+          <PageSection id="cast-crew" title={`From ${filmQuery.movie.title}`} subtitle="Cast & crew" count={filmPeople.length}>
+            <Box mx={-2}>
+              <EmblaCarousel flex="0 0 140px">
+                {filmPeople.map((person) => (
+                  <CreditAvatar key={person.id} item={person} subtitle={person.roles.join(", ")} />
+                ))}
+              </EmblaCarousel>
+            </Box>
+          </PageSection>
+        )}
+
+        {personFilms.length > 0 && personQuery && (
+          <PageSection id="films" title={`Films by ${personQuery.person.name}`} subtitle={personQuery.role} count={personFilms.length}>
+            <Box mx={-2}>
+              <EmblaCarousel flex="0 0 150px">
+                {personFilms.map((movie) => (
+                  <MoviePoster key={movie.id} item={movie} />
+                ))}
+              </EmblaCarousel>
+            </Box>
+          </PageSection>
+        )}
+
         {moreMovies.length > 0 && (
           <PageSection id="matches" title="More matches" subtitle="Other movies and shows" count={moreMovies.length}>
             <Box mx={-2}>
@@ -121,6 +192,11 @@ export default function SearchOverview({ movies, keywords, people, collections, 
       </Flex>
     </Box>
   );
+}
+
+/** Genres read as proper names ("Science Fiction"), keywords as TMDB stores them ("heist") */
+function topicLabel(name: string): string {
+  return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 /** Sticky bar with the query and a jump link per section */

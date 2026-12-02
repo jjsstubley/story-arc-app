@@ -1,9 +1,15 @@
 import { Box, Image, Text } from '@chakra-ui/react';
 import { IoIosPerson } from 'react-icons/io';
-import { PersonSummaryForInterface } from '~/interfaces/tmdb/people/summary';
+import { BasePersonInterface } from '~/interfaces/tmdb/people/base';
 import { getSubtleBackgroundColor } from '~/utils/helpers';
 
-const CreditAvatar = ({item} : { item: PersonSummaryForInterface }) => {
+interface CreditAvatarProps {
+    item: Pick<BasePersonInterface, 'id' | 'name'> & { profile_path: string | null };
+    /** Shown under the name, e.g. "Director" or a character name */
+    subtitle?: string;
+}
+
+const CreditAvatar = ({ item, subtitle }: CreditAvatarProps) => {
     const placeholderColor = getSubtleBackgroundColor(item.id || item.name);
     
     return (
@@ -35,6 +41,7 @@ const CreditAvatar = ({item} : { item: PersonSummaryForInterface }) => {
                 }
                 <Box width="100%" color="white" pt={2} textAlign="left">
                     <Text fontSize="xs" color="whiteAlpha.600">{item.name}</Text>
+                    {subtitle && <Text fontSize="2xs" color="orange.300" lineClamp={1}>{subtitle}</Text>}
                 </Box>
             </Box>
         // </MovieDialog>
